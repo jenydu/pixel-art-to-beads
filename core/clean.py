@@ -1,7 +1,7 @@
 """Turn an image and its grid into one color per cell, and strip borders and backgrounds."""
 import numpy as np
 
-from .palette import rgb_to_lab, rgb_to_oklab
+from .palette import oklab_distance, rgb_to_lab, rgb_to_oklab
 
 ALPHA_CUTOFF = 128  # alpha below this means no bead
 
@@ -51,7 +51,7 @@ def unify_colors(rgba, tolerance=6.0):
     kept, target = [], np.zeros(len(colors), int)
     for i in np.argsort(-counts):
         for k in kept:
-            if np.linalg.norm(lab[i] - lab[k]) <= tolerance:
+            if oklab_distance(lab[i], lab[k]) <= tolerance:
                 target[i] = k
                 break
         else:

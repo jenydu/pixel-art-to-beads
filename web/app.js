@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js?v=2f2377b7");
+const worker = new Worker("worker.js?v=f387c7bf");
 
 let nextId = 1;
 const pending = new Map();
@@ -69,6 +69,7 @@ async function refresh(quiet = false) {
       order: $("order").value,
       clean: $("clean").checked,
       mirror: $("mirror").checked,
+      natural: $("natural").checked,
       labels: $("labels").value,
       swaps: JSON.stringify(swaps),
       texts: JSON.stringify({   // wording of the saved sheet, which Python draws
@@ -384,16 +385,22 @@ function renderSwap() {
       list.append(btn);
     }
     cell.append(list);
-    const any = document.createElement("select");
-    any.setAttribute("aria-label", t("swap_any_aria"));
-    any.add(new Option(t("swap_any"), ""));
+    // A <details> of swatch buttons rather than a <select>: Edge and Chrome ignore colors on options
+    const any = document.createElement("details");
+    any.className = "anycolor";
+    const label = document.createElement("summary");
+    label.textContent = t("swap_any");
+    const all = document.createElement("div");
+    all.className = "cands";
     for (const p of r.palette) {
-      const o = new Option(`${p.ref} · #${hexOf(p.rgb)}`, p.ref);
-      o.style.background = `rgb(${p.rgb.join(",")})`;   // shown where the browser allows it
-      o.style.color = textOn(p.rgb);
-      any.add(o);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(p.ref === row.ref));
+      btn.append(swatch(p.rgb), ` ${p.ref}`);
+      btn.addEventListener("click", (e) => { e.stopPropagation(); applySwap(hex, p.ref, row.auto); });
+      all.append(btn);
     }
-    any.addEventListener("change", () => { if (any.value) applySwap(hex, any.value, row.auto); });
+    any.append(label, all);
     cell.append(any);
   }
 }
@@ -533,6 +540,7 @@ $("brand").addEventListener("change", () => {
   schedule();
 });
 $("mirror").addEventListener("change", schedule);
+$("natural").addEventListener("change", schedule);
 $("labels").addEventListener("change", schedule);
 $("board").addEventListener("input", schedule);
 $("order").addEventListener("change", schedule);

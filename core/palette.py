@@ -63,9 +63,35 @@ def rgb_to_oklab(rgb):
     return 100 * (np.cbrt(c @ m1.T) @ m2.T)
 
 
-def oklab_distance(lab1, lab2):
-    """Euclidean distance in OKLab (x100), broadcasting over leading dims."""
-    return np.linalg.norm(np.asarray(lab1) - np.asarray(lab2), axis=-1)
+# Plain OKLab is lenient with chroma: a dark brown matched a neutral grey, and a pink cheek went
+# orange. Counting the a/b (colour) axes 3x as much as lightness fixes that on the sample image
+# and keeps the average CIEDE2000 error of random colours below the unweighted version.
+CHROMA_WEIGHT = 3.0
+
+
+# The nearest bead is not always the nicest one: a skin shade (#e9937c) went to the vivid salmon
+# F1 because it is a hair closer than the dusty, natural-looking G21. A bead that is MORE
+# colourful than the image colour looks garish, one that is a little duller just looks muted,
+# so extra colourfulness costs this many times as much as lost colourfulness. 1 = no preference.
+CHROMA_GAIN_PENALTY = 2.0
+
+
+def oklab_distance(lab1, lab2, gain_penalty=1.0):
+    """Euclidean distance in OKLab (x100) with the a/b axes weighted by CHROMA_WEIGHT,
+    broadcasting over leading dims. lab1 is the image color and lab2 the bead (or other
+    candidate); with gain_penalty > 1, a bead with more chroma than the image color is
+    penalized (the distance is then not symmetric)."""
+    lab1, lab2 = np.asarray(lab1), np.asarray(lab2)
+    d = lab2 - lab1
+    w = np.array([1.0, CHROMA_WEIGHT, CHROMA_WEIGHT])
+    if gain_penalty != 1.0:
+        c1, c2 = np.hypot(lab1[..., 1], lab1[..., 2]), np.hypot(lab2[..., 1], lab2[..., 2])
+        dc = c2 - c1
+        dab = np.hypot(d[..., 1], d[..., 2])
+        dh = np.sqrt(np.maximum(dab ** 2 - dc ** 2, 0))   # the part that is a change of hue
+        dc = np.where(dc > 0, dc * gain_penalty, dc)
+        return np.sqrt(d[..., 0] ** 2 + (CHROMA_WEIGHT * dc) ** 2 + (CHROMA_WEIGHT * dh) ** 2)
+    return np.linalg.norm(d * w, axis=-1)
 
 
 @dataclass
@@ -89,11 +115,13 @@ class Palette:
         """Indices in the brand's own order (natural sort of ref)."""
         return sorted(range(len(self)), key=lambda i: natural_key(self.refs[i]))
 
-    def match(self, rgb):
-        """(..., 3) RGB -> (...) indices of the nearest palette colors (OKLab distance)."""
+    def match(self, rgb, natural=False):
+        """(..., 3) RGB -> (...) indices of the nearest palette colors (OKLab distance).
+        natural=True prefers a duller bead over a more vivid one (see CHROMA_GAIN_PENALTY)."""
         rgb = np.asarray(rgb, dtype=np.uint8)
         uniq, inv = np.unique(rgb.reshape(-1, 3), axis=0, return_inverse=True)
-        d = oklab_distance(rgb_to_oklab(uniq)[:, None, :], self.lab[None, :, :])
+        d = oklab_distance(rgb_to_oklab(uniq)[:, None, :], self.lab[None, :, :],
+                           CHROMA_GAIN_PENALTY if natural else 1.0)
         return d.argmin(axis=1)[inv.reshape(-1)].reshape(rgb.shape[:-1])
 
 

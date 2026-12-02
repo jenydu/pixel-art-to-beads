@@ -48,7 +48,7 @@ def custom_grid(prep, cells_x, cells_y):
 
 
 def build(prep, palette, cells_x=0, cells_y=0, tolerance=6.0, clean_edges=True, swaps=None,
-          mirror=False):
+          mirror=False, natural=False):
     """Prepared image -> Pattern. cells_x/cells_y > 0 replaces the detected grid; swaps is
     {"rrggbb": ref} (see build_pattern). mirror flips the
     pattern left to right."""
@@ -64,4 +64,4 @@ def build(prep, palette, cells_x=0, cells_y=0, tolerance=6.0, clean_edges=True, 
         cells = unify_colors(cells, tolerance)
     if mirror:
         cells = cells[:, ::-1]
-    return build_pattern(cells, palette, swaps=swaps)
+    return build_pattern(cells, palette, swaps=swaps, natural=natural)

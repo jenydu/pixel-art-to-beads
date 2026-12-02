@@ -73,7 +73,7 @@ is smallest. **clear_background** empties near-white or transparent cells connec
 (4-neighbour flood fill, so white inside an outline stays). **unify_colors** merges shades within
 a small OKLab distance, most common first.
 
-**Matching** uses Euclidean distance in OKLab (scaled x100) over the unique colors only. `Pattern.conversions()` lists each image
+**Matching** uses Euclidean distance in OKLab (scaled x100, colour axes weighted 3x lightness) over the unique colors only. `Pattern.conversions()` lists each image
 color, its bead and the 12 nearest alternatives; the page sends back `{rrggbb: ref}` swaps and
 `build_pattern(swaps=...)` applies them per image color. Symbols are punctuation and shapes (no
 letters or digits), assigned in code order so a color keeps its symbol.

@@ -79,3 +79,11 @@ def test_dmc_pattern_end_to_end():
     out = api.run(buf.getvalue(), brand="dmc", labels="symbol", order="count")
     assert next(b for b in api.brands() if b["key"] == "dmc")["symbols"]
     assert out["legend"] and all(c["symbol"] and c["ref"].isalnum() for c in out["legend"])
+
+
+def test_natural_prefers_duller_bead():
+    # #e9937c (skin shading) is nearest to the vivid salmon F1 in MARD 221; "natural" picks G21
+    p = load_palette("mard_221")
+    src = np.array([[0xe9, 0x93, 0x7c]], dtype=np.uint8)
+    assert p.refs[p.match(src)[0]] == "F1"
+    assert p.refs[p.match(src, natural=True)[0]] == "G21"
