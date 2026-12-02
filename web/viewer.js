@@ -34,6 +34,9 @@ class Viewer {
     el.addEventListener("keydown", (e) => this.key(e));
   }
 
+  // Show a new image of the same chart, keeping the zoom and position.
+  setUrl(url) { this.img.src = url; }
+
   tools() {
     const bar = document.createElement("div");
     bar.className = "vtools";

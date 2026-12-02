@@ -4,15 +4,19 @@ importScripts("https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js");
 let api = null;
 
 async function init() {
-  const py = await loadPyodide();
-  await py.loadPackage(["numpy", "pillow"]);
+  // Start downloading our own Python files while the Pyodide runtime itself loads, and fetch
+  // them all at once rather than one by one: on a slow network each request costs a round trip.
   // "no-cache": revalidate every time, so a new deploy never mixes old Python with a new page
-  const files = await (await fetch("py/manifest.json", { cache: "no-cache" })).json();
-  for (const f of files) {
-    const res = await fetch("py/" + f, { cache: "no-cache" });
+  const sources = (async () => {
+    const files = await (await fetch("py/manifest.json", { cache: "no-cache" })).json();
+    return Promise.all(files.map(async (f) => [f, new Uint8Array(await (await fetch("py/" + f, { cache: "no-cache" })).arrayBuffer())]));
+  })();
+  sources.catch(() => {});   // reported below, when awaited
+  const py = await loadPyodide({ packages: ["numpy", "pillow"] });
+  for (const [f, bytes] of await sources) {
     const path = "/app/" + f;
     py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
-    py.FS.writeFile(path, new Uint8Array(await res.arrayBuffer()));
+    py.FS.writeFile(path, bytes);
   }
   py.runPython("import sys; sys.path.insert(0, '/app')");
   api = py.pyimport("core.api");

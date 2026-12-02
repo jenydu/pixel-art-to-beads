@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js?v=5b8f4adc");
+const worker = new Worker("worker.js?v=2f2377b7");
 
 let nextId = 1;
 const pending = new Map();
@@ -46,15 +46,17 @@ const blobUrl = (data, type) => {
   return url;
 };
 
-async function refresh() {
+async function refresh(quiet = false) {
   if (!imageBytes) return;
   if (!$("brand").value) {   // Python is still loading; the startup code calls refresh() again
     setStatus(t("loading_python"), "loading");
     return;
   }
   const token = ++runToken;
-  if (!$("output").hidden) $("output").classList.add("busy");   // keep the old chart, dimmed
-  setStatus(t("working"), "loading");
+  if (!quiet) {
+    if (!$("output").hidden) $("output").classList.add("busy");   // keep the old chart, dimmed
+    setStatus(t("working"), "loading");
+  }
   try {
     const r = await call({
       type: "run",
@@ -77,7 +79,7 @@ async function refresh() {
       }),
     });
     if (token !== runToken) return;
-    show(r);
+    show(r, quiet);
     setStatus("");
   } catch (err) {
     if (token === runToken) {
@@ -152,8 +154,13 @@ let positions = [];
 let active = 0;
 let viewAll = false;
 
-function buildTiles(r) {
+function buildTiles(r, quiet = false) {
   const tiles = $("tiles");
+  // Same parts as before (a color swap): swap the images in place so zoom and position stay.
+  if (quiet && viewers.length === r.tiles.length) {
+    r.tiles.forEach((tile, i) => viewers[i].setUrl(blobUrl(tile.svg, "image/svg+xml")));
+    return;
+  }
   tiles.replaceChildren();
   viewers = [];
   figures = [];
@@ -229,7 +236,7 @@ function clearResult() {
   setCustomInputs("", "");
 }
 
-function show(r) {
+function show(r, quiet = false) {
   urls.forEach(URL.revokeObjectURL);
   urls = [];
   const g = r.grid;
@@ -253,7 +260,7 @@ function show(r) {
   $("preview").alt = t("alt_preview");
   $("summary").textContent = t("summary", { nx: g.nx, ny: g.ny, colors: r.legend.length, beads: r.total });
 
-  buildTiles(r);
+  buildTiles(r, quiet);
 
   const body = $("legend").tBodies[0];
   body.replaceChildren();
@@ -300,7 +307,7 @@ function swatch(rgb, text) {
 function applySwap(hex, ref, auto) {
   if (ref === auto) delete swaps[hex];
   else swaps[hex] = ref;
-  refresh();
+  refresh(true);   // quiet: no dimming, and the chart keeps its zoom
 }
 
 // Outline the cells of the open row's color on the pattern preview.
@@ -380,7 +387,12 @@ function renderSwap() {
     const any = document.createElement("select");
     any.setAttribute("aria-label", t("swap_any_aria"));
     any.add(new Option(t("swap_any"), ""));
-    for (const p of r.palette) any.add(new Option(p.ref, p.ref));
+    for (const p of r.palette) {
+      const o = new Option(`${p.ref} · #${hexOf(p.rgb)}`, p.ref);
+      o.style.background = `rgb(${p.rgb.join(",")})`;   // shown where the browser allows it
+      o.style.color = textOn(p.rgb);
+      any.add(o);
+    }
     any.addEventListener("change", () => { if (any.value) applySwap(hex, any.value, row.auto); });
     cell.append(any);
   }
