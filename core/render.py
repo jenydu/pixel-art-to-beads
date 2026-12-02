@@ -10,7 +10,7 @@ from PIL import Image
 FONT = ("system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', "
         "'Noto Sans CJK SC', 'Hiragino Sans GB', Helvetica, Arial, sans-serif")
 GRID_MINOR = "#bdbdbd"    # every cell
-GRID_FIVE = "#3f6fa8"     # every 5 cells
+GRID_FIVE = "#707070"     # every 5 cells (dashed)
 GRID_TEN = "#111111"      # every 10 cells
 BOARD_LINE = "#d62839"
 INK = "#191919"
@@ -78,11 +78,12 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     xl = [(m + i * cell, level(x0, i)) for i in range(w + 1)]
     yl = [(m + j * cell, level(y0, j)) for j in range(h + 1)]
     box = (m, m + w * cell, m, m + h * cell)
-    for lv, color, width in ((0, GRID_MINOR, 1), (1, GRID_FIVE, 2), (2, GRID_TEN, 3)):
+    for lv, color, width, dash in ((0, GRID_MINOR, 1, ""), (1, GRID_FIVE, 2, ' stroke-dasharray="8 5"'),
+                                   (2, GRID_TEN, 3, "")):
         xs = [p for p, k in xl if k == lv]
         ys = [p for p, k in yl if k == lv]
         d = _lines(xs, box[2], box[3]) + _lines(ys, box[0], box[1], vertical=False)
-        out.append(f'<path d="{d}" stroke="{color}" stroke-width="{width}" fill="none" '
+        out.append(f'<path d="{d}" stroke="{color}" stroke-width="{width}"{dash} fill="none" '
                    f'shape-rendering="crispEdges"/>')
     fs = cell * (0.34 if labels == "code" else 0.52)
     out.append(f'<g font-family="{FONT}" font-size="{_num(fs)}" text-anchor="middle" '
@@ -94,12 +95,15 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
         if d:
             out.append(f'<path d="{d}" stroke="{BOARD_LINE}" stroke-width="3" fill="none"/>')
     labels = []
+    def bold(n):   # every 10th number is bold
+        return ' font-weight="bold"' if n % ten == 0 else ""
+
     for i in range(w):
-        labels.append(f'<text x="{_num(m + i * cell + cell / 2)}" y="{_num(m / 2)}">'
-                      f'{number(x0, i + 1)}</text>')
+        n = number(x0, i + 1)
+        labels.append(f'<text x="{_num(m + i * cell + cell / 2)}" y="{_num(m / 2)}"{bold(n)}>{n}</text>')
     for j in range(h):
-        labels.append(f'<text x="{_num(m / 2)}" y="{_num(m + j * cell + cell / 2)}">'
-                      f'{number(y0, j + 1)}</text>')
+        n = number(y0, j + 1)
+        labels.append(f'<text x="{_num(m / 2)}" y="{_num(m + j * cell + cell / 2)}"{bold(n)}>{n}</text>')
     out.append(f'<g font-family="{FONT}" font-size="{_num(cell * 0.28)}" fill="{INK}" '
                f'text-anchor="middle" dominant-baseline="central">{"".join(labels)}</g>')
     return m + w * cell + 2, m + h * cell + 2, "".join(out)
