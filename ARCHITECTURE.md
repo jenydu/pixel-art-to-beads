@@ -14,7 +14,7 @@ messages. The same `core/` runs under pytest and in a CLI. The first visit downl
 core/             pure Python, no browser imports
   grid_detect.py  find the true pixel grid of a scaled / blurred / compressed image
   clean.py        trim borders, sample one color per cell, clear the background, merge shades
-  palette.py      brand palettes, RGB -> Lab, nearest color (CIEDE2000)
+  palette.py      brand palettes, RGB -> Lab/OKLab, nearest color (OKLab)
   pattern.py      Pattern: palette indices per cell, counts, legend, symbols, color-swap data
   pipeline.py     image -> Pattern (shared by the page and the CLI)
   render.py       Pattern -> SVG charts and sheet, PNG preview
@@ -71,9 +71,9 @@ and never trims a dark ring that is part of the art.
 **sample_cells** takes the median of each cell's central half, where blur and resampling damage
 is smallest. **clear_background** empties near-white or transparent cells connected to the edge
 (4-neighbour flood fill, so white inside an outline stays). **unify_colors** merges shades within
-a small Lab distance, most common first.
+a small OKLab distance, most common first.
 
-**Matching** uses CIEDE2000 over the unique colors only. `Pattern.conversions()` lists each image
+**Matching** uses Euclidean distance in OKLab (scaled x100) over the unique colors only. `Pattern.conversions()` lists each image
 color, its bead and the 12 nearest alternatives; the page sends back `{rrggbb: ref}` swaps and
 `build_pattern(swaps=...)` applies them per image color. Symbols are punctuation and shapes (no
 letters or digits), assigned in code order so a color keeps its symbol.

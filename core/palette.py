@@ -1,4 +1,4 @@
-"""Brand palettes (beadcolors raw CSVs), RGB->Lab, nearest-color matching."""
+"""Brand palettes (beadcolors raw CSVs), RGB->Lab/OKLab, nearest-color matching."""
 import csv
 import re
 from dataclasses import dataclass
@@ -49,37 +49,23 @@ def rgb_to_lab(rgb):
                      200 * (f[..., 1] - f[..., 2])], axis=-1)
 
 
-def delta_e2000(lab1, lab2):
-    """CIEDE2000, broadcasting over leading dims. Inputs (..., 3)."""
-    L1, a1, b1 = (lab1[..., i] for i in range(3))
-    L2, a2, b2 = (lab2[..., i] for i in range(3))
-    C1, C2 = np.hypot(a1, b1), np.hypot(a2, b2)
-    Cm7 = ((C1 + C2) / 2) ** 7
-    G = 0.5 * (1 - np.sqrt(Cm7 / (Cm7 + 25.0 ** 7)))
-    a1p, a2p = (1 + G) * a1, (1 + G) * a2
-    C1p, C2p = np.hypot(a1p, b1), np.hypot(a2p, b2)
-    h1p = np.degrees(np.arctan2(b1, a1p)) % 360
-    h2p = np.degrees(np.arctan2(b2, a2p)) % 360
-    dLp, dCp = L2 - L1, C2p - C1p
-    dh = h2p - h1p
-    dh = np.where(dh > 180, dh - 360, np.where(dh < -180, dh + 360, dh))
-    dh = np.where(C1p * C2p == 0, 0, dh)
-    dHp = 2 * np.sqrt(C1p * C2p) * np.sin(np.radians(dh) / 2)
-    Lbp, Cbp = (L1 + L2) / 2, (C1p + C2p) / 2
-    hs = h1p + h2p
-    hb = np.where(np.abs(h1p - h2p) <= 180, hs / 2,
-                  np.where(hs < 360, (hs + 360) / 2, (hs - 360) / 2))
-    hb = np.where(C1p * C2p == 0, hs, hb)
-    T = (1 - 0.17 * np.cos(np.radians(hb - 30)) + 0.24 * np.cos(np.radians(2 * hb))
-         + 0.32 * np.cos(np.radians(3 * hb + 6)) - 0.20 * np.cos(np.radians(4 * hb - 63)))
-    dth = 30 * np.exp(-(((hb - 275) / 25) ** 2))
-    Cb7 = Cbp ** 7
-    Rc = 2 * np.sqrt(Cb7 / (Cb7 + 25.0 ** 7))
-    Sl = 1 + 0.015 * (Lbp - 50) ** 2 / np.sqrt(20 + (Lbp - 50) ** 2)
-    Sc, Sh = 1 + 0.045 * Cbp, 1 + 0.015 * Cbp * T
-    Rt = -np.sin(np.radians(2 * dth)) * Rc
-    return np.sqrt((dLp / Sl) ** 2 + (dCp / Sc) ** 2 + (dHp / Sh) ** 2
-                   + Rt * (dCp / Sc) * (dHp / Sh))
+def rgb_to_oklab(rgb):
+    """(..., 3) uint8/float sRGB -> (..., 3) OKLab (Ottosson 2020), scaled by 100 so distances
+    are about the size of the old CIELAB ones (L runs 0..100)."""
+    c = np.asarray(rgb, dtype=np.float64) / 255.0
+    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
+    m1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929],
+                   [0.2119034982, 0.6806995451, 0.1073969566],
+                   [0.0883024619, 0.2817188376, 0.6299787005]])
+    m2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468],
+                   [1.9779984951, -2.4285922050, 0.4505937099],
+                   [0.0259040371, 0.7827717662, -0.8086757660]])
+    return 100 * (np.cbrt(c @ m1.T) @ m2.T)
+
+
+def oklab_distance(lab1, lab2):
+    """Euclidean distance in OKLab (x100), broadcasting over leading dims."""
+    return np.linalg.norm(np.asarray(lab1) - np.asarray(lab2), axis=-1)
 
 
 @dataclass
@@ -89,7 +75,7 @@ class Palette:
     refs: list
     names: list
     rgb: np.ndarray  # (n, 3) uint8
-    lab: np.ndarray  # (n, 3)
+    lab: np.ndarray  # (n, 3) OKLab x100
 
     def __len__(self):
         return len(self.refs)
@@ -104,10 +90,10 @@ class Palette:
         return sorted(range(len(self)), key=lambda i: natural_key(self.refs[i]))
 
     def match(self, rgb):
-        """(..., 3) RGB -> (...) indices of the nearest palette colors (CIEDE2000)."""
+        """(..., 3) RGB -> (...) indices of the nearest palette colors (OKLab distance)."""
         rgb = np.asarray(rgb, dtype=np.uint8)
         uniq, inv = np.unique(rgb.reshape(-1, 3), axis=0, return_inverse=True)
-        d = delta_e2000(rgb_to_lab(uniq)[:, None, :], self.lab[None, :, :])
+        d = oklab_distance(rgb_to_oklab(uniq)[:, None, :], self.lab[None, :, :])
         return d.argmin(axis=1)[inv.reshape(-1)].reshape(rgb.shape[:-1])
 
 
@@ -125,7 +111,7 @@ def parse_palette(key, text):
         names.append(row[1].strip())
         rgb.append([int(v) for v in row[2:5]])
     rgb = np.array(rgb, dtype=np.uint8)
-    return Palette(key, BRANDS.get(key, key), refs, names, rgb, rgb_to_lab(rgb))
+    return Palette(key, BRANDS.get(key, key), refs, names, rgb, rgb_to_oklab(rgb))
 
 
 def load_palette(key):

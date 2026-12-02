@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from core.palette import BRANDS, delta_e2000, load_palette, natural_key, rgb_to_lab
+from core.palette import BRANDS, load_palette, natural_key, rgb_to_lab, rgb_to_oklab
 
 
 def test_natural_order():
@@ -28,14 +28,11 @@ def test_lab_known_values():
     assert np.allclose(lab[2], [53.24, 80.09, 67.20], atol=0.1)
 
 
-def test_de2000_sharma_pairs():
-    # from Sharma, Wu, Dalal (2005) test data
-    a = np.array([50.0, 2.6772, -79.7751])
-    b = np.array([50.0, 0.0, -82.7485])
-    assert delta_e2000(a, b) == pytest.approx(2.0425, abs=1e-4)
-    a = np.array([50.0, 2.5, 0.0])
-    b = np.array([50.0, 0.0, -2.5])
-    assert delta_e2000(a, b) == pytest.approx(4.3065, abs=1e-4)
+def test_oklab_known_values():
+    lab = rgb_to_oklab(np.array([[255, 255, 255], [0, 0, 0], [255, 0, 0]]))
+    assert np.allclose(lab[0], [100, 0, 0], atol=0.05)
+    assert np.allclose(lab[1], [0, 0, 0], atol=0.05)
+    assert np.allclose(lab[2], [62.80, 22.49, 12.58], atol=0.05)   # Ottosson's reference values
 
 
 def test_match_exact_and_order():

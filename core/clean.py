@@ -1,7 +1,7 @@
 """Turn an image and its grid into one color per cell, and strip borders and backgrounds."""
 import numpy as np
 
-from .palette import rgb_to_lab
+from .palette import rgb_to_lab, rgb_to_oklab
 
 ALPHA_CUTOFF = 128  # alpha below this means no bead
 
@@ -39,7 +39,7 @@ def unify_colors(rgba, tolerance=6.0):
     """Merge near-identical colors (left by blur / JPEG) into the most common one.
 
     Colors are visited most common first; each joins the first kept color within
-    `tolerance` (Lab distance), otherwise it is kept."""
+    `tolerance` (OKLab distance, x100), otherwise it is kept."""
     rgba = np.asarray(rgba)
     out = rgba.copy()
     solid = rgba[..., 3] >= ALPHA_CUTOFF
@@ -47,7 +47,7 @@ def unify_colors(rgba, tolerance=6.0):
         return out
     colors, inv, counts = np.unique(rgba[solid][:, :3], axis=0, return_inverse=True,
                                     return_counts=True)
-    lab = rgb_to_lab(colors)
+    lab = rgb_to_oklab(colors)
     kept, target = [], np.zeros(len(colors), int)
     for i in np.argsort(-counts):
         for k in kept:

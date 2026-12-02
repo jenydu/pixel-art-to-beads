@@ -18,7 +18,7 @@ def main(argv=None):
     ap.add_argument("--cells", type=int, nargs=2, metavar=("NX", "NY"),
                     help="use this grid instead of the detected one")
     ap.add_argument("--tolerance", type=float, default=6.0,
-                    help="merge colors closer than this (Lab); 0 disables")
+                    help="merge colors closer than this (OKLab x100); 0 disables")
     ap.add_argument("--board", type=int, default=0, help="pegboard size; splits the chart")
     ap.add_argument("--order", default="code", choices=["code", "count"])
     ap.add_argument("--keep-edges", action="store_true",

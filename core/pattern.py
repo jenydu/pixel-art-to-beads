@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .clean import transparent_mask
-from .palette import Palette, delta_e2000, rgb_to_lab
+from .palette import Palette, oklab_distance, rgb_to_oklab
 
 # Chart symbols. No letters or digits (they read as codes or row numbers), and no * : ; which
 # are too small in a cell. Punctuation first, then shapes every system font has, then pairs.
@@ -55,7 +55,7 @@ class Pattern:
         flat = np.flatnonzero(solid.reshape(-1))   # cell index = y * nx + x
         auto = self.palette.match(uniq)
         keep = np.argsort(-counts, kind="stable")[:max_rows]
-        d = delta_e2000(rgb_to_lab(uniq[keep])[:, None, :], self.palette.lab[None, :, :])
+        d = oklab_distance(rgb_to_oklab(uniq[keep])[:, None, :], self.palette.lab[None, :, :])
         rows = []
         for k, u in enumerate(keep):
             near = np.argsort(d[k], kind="stable")[:n_candidates]
