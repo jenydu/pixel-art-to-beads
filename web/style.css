@@ -133,8 +133,8 @@ tr.swaprow.open { background: #f7e4e4; }
 tr.swaprow.swapped td:nth-child(2) { font-weight: 650; }
 tr.picker td { background: var(--blush); border-bottom: 1px solid var(--gray); }
 /* every color option is a cell of the same width, with swatch and text left-aligned */
-tr.picker { --cell: 8.5rem; }
-.anycolor { --cell: 7rem; }   /* no score in these, so narrower */
+tr.picker { --cell: 8.6rem; }
+.anycolor { --cell: 6.8rem; }   /* no score in these, so narrower */
 .cands { display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: .4rem; margin-bottom: .5rem; }
 .cands button, tr.picker button { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; text-align: left; width: 100%; min-height: 38px; margin: 0; padding: .2rem .4rem; font-size: .92rem; white-space: nowrap; }
 .anycolor > summary { cursor: pointer; margin-bottom: .5rem; font-size: .92rem; }
