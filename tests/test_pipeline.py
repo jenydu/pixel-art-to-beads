@@ -368,3 +368,17 @@ def test_sheet_wording_can_be_translated():
     assert "PingFang SC" in sheet                      # a font that can draw the Chinese
     plain = api.run(buf.getvalue(), board=52)["sheet"]  # default wording unchanged
     assert "bead pattern:" in plain and "red lines every 52 cells" in plain
+
+
+def test_natural_auto_matches_the_pattern():
+    # with natural matching, the "auto" bead of a swap row is the natural pick, so choosing
+    # the plain-nearest bead (F1) in the picker is a real swap and not "back to auto"
+    from core import api
+    import json
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (0xe9, 0x93, 0x7c)).save(buf, "PNG")
+    row = api.run(buf.getvalue(), "mard_221", natural=True, clean_edges=False)["conversions"][0]
+    assert row["auto"] == row["ref"] == "G21" and not row["swapped"]
+    out = api.run(buf.getvalue(), "mard_221", natural=True, clean_edges=False,
+                  swaps=json.dumps({"e9937c": "F1"}))
+    assert out["conversions"][0]["ref"] == "F1" and out["conversions"][0]["swapped"]

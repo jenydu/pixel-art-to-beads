@@ -110,4 +110,4 @@ def build_pattern(rgba, palette, swaps=None, natural=False):
                 rgb = [int(hexkey[i:i + 2], 16) for i in (0, 2, 4)]
                 chosen[(uniq == rgb).all(axis=1)] = index[ref]
         cells[solid] = chosen[inv.reshape(-1)]
-    return Pattern(palette, cells, rgba[..., :3].astype(np.uint8))
+    return Pattern(palette, cells, rgba[..., :3].astype(np.uint8), natural)
