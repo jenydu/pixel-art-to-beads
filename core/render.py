@@ -9,8 +9,9 @@ from PIL import Image
 
 FONT = ("system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', "
         "'Noto Sans CJK SC', 'Hiragino Sans GB', Helvetica, Arial, sans-serif")
-GRID_MINOR = "#cdcdcd"
-GRID_MAJOR = "#6e6e6e"
+GRID_MINOR = "#bdbdbd"    # every cell
+GRID_FIVE = "#3f6fa8"     # every 5 cells
+GRID_TEN = "#111111"      # every 10 cells
 BOARD_LINE = "#d62839"
 INK = "#191919"
 MUTED = "#6e6e6e"
@@ -39,7 +40,7 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     """SVG elements for cells [y0:y1, x0:x1] in a (width, height) box with a numbered margin."""
     ny, nx = pattern.shape
     x1 = nx if x1 is None else x1
-    y1 = ny if y1 is None else y1
+    y1 = ny if y1 is None else y1   # a crop may reach past the pattern (a pegboard): empty cells
     w, h = x1 - x0, y1 - y0
     m = cell * 0.8
     out = []
@@ -49,6 +50,8 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     texts = []
     for j in range(h):
         for i in range(w):
+            if y0 + j >= ny or x0 + i >= nx:
+                continue
             idx = pattern.cells[y0 + j, x0 + i]
             if idx < 0:
                 continue
@@ -66,13 +69,18 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     def number(pos, local):
         return local if local_numbers else pos + local
 
-    xs_minor = [m + i * cell for i in range(w + 1) if number(x0, i) % major]
-    xs_major = [m + i * cell for i in range(w + 1) if number(x0, i) % major == 0]
-    ys_minor = [m + j * cell for j in range(h + 1) if number(y0, j) % major]
-    ys_major = [m + j * cell for j in range(h + 1) if number(y0, j) % major == 0]
+    ten = major * 2
+
+    def level(pos, i):   # 0 = plain line, 1 = every `major` cells, 2 = every `ten` cells
+        n = number(pos, i)
+        return 2 if n % ten == 0 else 1 if n % major == 0 else 0
+
+    xl = [(m + i * cell, level(x0, i)) for i in range(w + 1)]
+    yl = [(m + j * cell, level(y0, j)) for j in range(h + 1)]
     box = (m, m + w * cell, m, m + h * cell)
-    for color, width, xs, ys in ((GRID_MINOR, 1, xs_minor, ys_minor),
-                                 (GRID_MAJOR, 1.6, xs_major, ys_major)):
+    for lv, color, width in ((0, GRID_MINOR, 1), (1, GRID_FIVE, 2), (2, GRID_TEN, 3)):
+        xs = [p for p, k in xl if k == lv]
+        ys = [p for p, k in yl if k == lv]
         d = _lines(xs, box[2], box[3]) + _lines(ys, box[0], box[1], vertical=False)
         out.append(f'<path d="{d}" stroke="{color}" stroke-width="{width}" fill="none" '
                    f'shape-rendering="crispEdges"/>')
@@ -118,7 +126,8 @@ def render_chart(pattern, x0=0, y0=0, x1=None, y1=None, cell=40, major=5,
 def tile_boxes(shape, tile=(32, 40), board=None):
     """(x0, y0, x1, y1) crops covering (ny, nx).
 
-    With board: pegboard-sized squares from the top-left (edge ones may be smaller).
+    With board: pegboard-sized squares from the top-left (edge ones are clipped to the pattern;
+    the page draws them as full boards).
     Otherwise evenly sized pieces of at most tile=(cols, rows)."""
     ny, nx = shape
     if board:

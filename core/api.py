@@ -62,8 +62,10 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         cols=nx, rows=ny, board=board)
     tiles = []
     for box in tile_boxes(pattern.shape, board=board):
+        # a pegboard at the edge is still drawn as a whole board, the rest left empty
+        full = (box[0], box[1], box[0] + board, box[1] + board) if board else box
         tile = {"box": list(box),
-                "svg": render_chart(pattern, *box, local_numbers=bool(board), labels=labels)}
+                "svg": render_chart(pattern, *full, local_numbers=bool(board), labels=labels)}
         if board:
             tile["board"] = [box[1] // board + 1, box[0] // board + 1]
         tiles.append(tile)

@@ -230,6 +230,8 @@ function clearResult() {
   $("legend").tBodies[0].replaceChildren();
   $("swap-table").tBodies[0].replaceChildren();
   $("save-png").disabled = $("save-pdf").disabled = true;
+  $("savebar").hidden = true;
+  document.body.classList.remove("has-bar");
   urls.forEach(URL.revokeObjectURL);
   urls = [];
   lastResult = null;
@@ -286,6 +288,8 @@ function show(r, quiet = false) {
   renderSwap();
   preparePng();
   $("save-png").disabled = $("save-pdf").disabled = false;
+  $("savebar").hidden = false;
+  document.body.classList.add("has-bar");
   $("output").hidden = false;
 }
 

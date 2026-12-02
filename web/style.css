@@ -48,7 +48,11 @@ main { display: block; }
 label { font-size: .95rem; }
 fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem .9rem .9rem; background: var(--blush); }
 legend { padding: 0 .4rem; font-size: .9rem; font-weight: 600; color: var(--olive); }
-.row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }
+/* Save buttons stay at the bottom right of the window */
+#savebar { position: fixed; z-index: 5; right: 1rem; bottom: 1rem; display: flex; gap: .6rem; padding: .5rem; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+#savebar[hidden] { display: none; }
+#output > .card:last-child { margin-bottom: 0; }   /* top and bottom of the page get the same space */
+body.has-bar { padding-bottom: 5.5rem; }   /* so the bar never covers the last card */
 
 /* ---- form controls ---- */
 input, select, button {
@@ -72,7 +76,7 @@ label.check input { display: inline-block; width: 1.15rem; min-height: 0; height
 button { width: auto; cursor: pointer; text-align: center; transition: background .12s, border-color .12s; }
 button:hover:not(:disabled) { background: var(--bg); border-color: var(--blue); }
 button:disabled { color: #a29fa0; background: #f3f1f1; cursor: default; }
-button.primary { flex: 1 1 8rem; margin: 0; background: var(--blue); border-color: var(--blue); color: #1b2430; font-weight: 600; }
+button.primary { flex: 0 0 auto; min-width: 7.5rem; margin: 0; background: var(--blue); border-color: var(--blue); color: #1b2430; font-weight: 600; }
 button.primary:hover:not(:disabled) { background: #7b90a6; border-color: #7b90a6; }
 button.primary:disabled { background: #dfe4ea; border-color: #dfe4ea; color: #8d96a1; }
 button.link { display: inline; width: auto; min-height: 0; margin: 0 0 0 .4rem; padding: 0; border: 0; background: none; color: var(--blue-strong); font: inherit; font-size: .9rem; text-decoration: underline; }
@@ -138,12 +142,13 @@ tr.picker td { background: var(--blush); border-bottom: 1px solid var(--gray); }
 .hint { margin: 0 0 .6rem; }
 .pager { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
 .pager[hidden] { display: none; }
-.seg { display: flex; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }   /* equal-width buttons */
 .seg button, .nav button { flex: 0 0 auto; margin: 0; white-space: nowrap; }
 .seg button { border-radius: 0; }
 .seg button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .seg button:last-child { border-radius: 0 var(--radius) var(--radius) 0; margin-left: -1px; }
 .seg button[aria-pressed=true] { background: var(--blue); border-color: var(--blue); color: #1b2430; font-weight: 600; }
+.nav[hidden] { display: none; }
 .nav { display: flex; align-items: center; gap: .6rem; }
 .nav span { color: var(--muted); font-size: .9rem; }
 .tile { margin: 0 0 1.25rem; }
@@ -166,9 +171,6 @@ tbody tr:last-child td { border-bottom: 0; }
 tfoot td { font-weight: 650; border-top: 1px solid var(--gray); border-bottom: 0; }
 .swatch { display: inline-block; min-width: 2.5rem; height: 1.3rem; border: 1px solid rgba(0,0,0,.35); border-radius: 5px; vertical-align: middle; text-align: center; line-height: 1.15rem; font-size: .9rem; }
 
-footer { margin-top: 1.5rem; }
-footer a { color: var(--olive); display: inline-block; line-height: 0; padding: .4rem; margin-left: -.4rem; border-radius: 8px; }
-footer a:hover { color: var(--ink); }
 
 @media (min-width: 52rem) {
   main { display: grid; grid-template-columns: 27rem minmax(0, 1fr); gap: 1.25rem; align-items: start; }
@@ -191,8 +193,8 @@ footer a:hover { color: var(--ink); }
 }
 
 @media print {
-  body { background: #fff; padding: 0; max-width: none; }
-  header, #controls, footer, .pair, #summary, #status, #swap-wrap, .pager, .hint, .vtools, #output > .card:first-child { display: none !important; }
+  body, body.has-bar { background: #fff; padding: 0; max-width: none; }
+  header, #controls, #savebar, .pair, #summary, #status, #swap-wrap, .pager, .hint, .vtools, #output > .card:first-child { display: none !important; }
   main { display: block; }
   .card { border: 0; padding: 0; margin: 0; }
   #tiles .tile { display: block !important; break-after: page; }
