@@ -139,6 +139,8 @@ tr.picker { --cell: 8rem; }
 .cands button, tr.picker button { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; text-align: left; width: 100%; min-height: 38px; margin: 0; padding: .2rem .4rem; font-size: .92rem; white-space: nowrap; }
 .anycolor > summary { cursor: pointer; margin-bottom: .5rem; font-size: .92rem; }
 .anycolor .cands { max-height: 16rem; overflow-y: auto; }
+.cands .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cands .swatch { flex: none; }
 .cands button[aria-pressed=true] { background: var(--pink); border-color: #c99a9c; }
 
 /* ---- save dialog ---- */

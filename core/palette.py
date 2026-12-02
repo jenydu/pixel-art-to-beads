@@ -27,7 +27,8 @@ BRANDS = {
     "dmc": "DMC",
 }
 
-SYMBOL_BRANDS = {"dmc"}  # short but purely numeric codes, easily mistaken for row numbers
+SYMBOL_BRANDS = {"dmc", "perler", "perler_mini", "perler_caps"}  # purely numeric codes, easily mistaken for row numbers
+PREFIXES = {"perler": "80-", "perler_mini": "80-", "perler_caps": "80-"}  # on every code, so left off
 
 
 def natural_key(ref):
@@ -133,6 +134,8 @@ def parse_palette(key, text):
         if len(row) < 5:
             raise ValueError(f"{key}: bad row {row}")
         ref = row[0].strip()
+        if ref.startswith(PREFIXES.get(key, "\0")):
+            ref = ref[len(PREFIXES[key]):]
         if ref in refs:
             raise ValueError(f"{key}: duplicate ref {ref}")
         refs.append(ref)

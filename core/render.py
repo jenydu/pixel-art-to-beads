@@ -60,8 +60,12 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
             out.append(f'<rect x="{_num(px)}" y="{_num(py)}" width="{_num(cell)}" '
                        f'height="{_num(cell)}" fill="{_hex(rgb)}"/>')
             label = names[idx]
-            size = "" if len(label) <= (3 if labels == "code" else 1) else \
-                f' font-size="{_num(cell * (0.26 if labels == "symbol" else 0.3))}"'
+            size = ""
+            if labels == "symbol":
+                if len(label) > 1:   # two-character symbols
+                    size = f' font-size="{_num(cell * 0.26)}"'
+            elif len(label) > 3:   # long codes shrink to stay inside the cell
+                size = f' font-size="{_num(cell * min(0.34, 0.86 / (0.62 * len(label))))}"'
             texts.append(f'<text x="{_num(px + cell / 2)}" y="{_num(py + cell / 2)}" '
                          f'fill="{_text_fill(rgb)}"{size}>{escape(label)}</text>')
     out.append("</g>")
@@ -205,7 +209,8 @@ def render_sheet(pattern, legend, title, board=None, cell=40, labels="code", sub
             f'height="{chip_h - 12}" rx="6" fill="{_hex(rgb)}"/>'
             f'<g font-family="{FONT}" dominant-baseline="central">'
             f'<text x="{x + (56 if symbols else 51)}" y="{yy + chip_h / 2}" '
-            f'font-size="{26 if symbols else 22}" text-anchor="middle" '
+            f'font-size="{26 if symbols else _num(min(22, 80 / (0.62 * max(len(mark), 1))))}" '
+            f'text-anchor="middle" '
             f'fill="{_text_fill(rgb)}">{escape(mark)}</text>{shown}'
             f'<text x="{x + chip_w - 12}" y="{yy + chip_h / 2}" font-size="24" '
             f'text-anchor="end" fill="{INK}">{c["count"]}</text></g>')
