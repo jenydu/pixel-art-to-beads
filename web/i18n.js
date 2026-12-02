@@ -80,7 +80,7 @@ const I18N = {
     actual: "100%",
     actual_aria: "Actual size",
     github: "GitHub repository",
-    loading_python: "Loading Python (first visit downloads about 10 MB)…",
+    loading_python: "Loading Python…",
     working: "Working…",
     choose_image: "Choose an image to begin.",
     err_process: "Could not process this image: ",
