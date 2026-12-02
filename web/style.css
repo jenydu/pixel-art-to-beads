@@ -132,13 +132,12 @@ tr.swaprow:hover, tr.swaprow:focus { background: var(--blush); outline: none; }
 tr.swaprow.open { background: #f7e4e4; }
 tr.swaprow.swapped td:nth-child(2) { font-weight: 650; }
 tr.picker td { background: var(--blush); border-bottom: 1px solid var(--gray); }
-/* every color option, and "Any other color", is a cell of the same width */
+/* every color option is a cell of the same width, with swatch and text left-aligned */
 tr.picker { --cell: 8rem; }
+.anycolor { --cell: 6.2rem; }   /* no score in these, so narrower */
 .cands { display: grid; grid-template-columns: repeat(auto-fill, var(--cell)); gap: .4rem; margin-bottom: .5rem; }
-.cands button, tr.picker button { width: 100%; min-height: 38px; margin: 0; padding: .2rem .4rem; font-size: .92rem; white-space: nowrap; }
-.anycolor > summary { box-sizing: border-box; display: block; width: var(--cell); min-height: 38px; margin-bottom: .5rem; padding: .35rem .4rem; text-align: center; white-space: nowrap; font-size: .92rem; cursor: pointer; background: #fff; border: 1px solid var(--gray); border-radius: var(--radius); list-style: none; }
-.anycolor > summary::-webkit-details-marker { display: none; }
-.anycolor > summary:hover { background: var(--bg); border-color: var(--blue); }
+.cands button, tr.picker button { display: flex; align-items: center; justify-content: flex-start; gap: .35rem; text-align: left; width: 100%; min-height: 38px; margin: 0; padding: .2rem .4rem; font-size: .92rem; white-space: nowrap; }
+.anycolor > summary { cursor: pointer; margin-bottom: .5rem; font-size: .92rem; }
 .anycolor .cands { max-height: 16rem; overflow-y: auto; }
 .cands button[aria-pressed=true] { background: var(--pink); border-color: #c99a9c; }
 

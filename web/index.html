@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=98156c4e">
+<link rel="stylesheet" href="style.css?v=36bbb4a5">
 </head>
 <body>
 <header>
@@ -93,6 +93,7 @@
     <p id="status" role="status" data-i18n="loading_python">Loading Python (first visit downloads about 10 MB)…</p>
     <div id="output" hidden>
       <section class="card">
+        <h2 data-i18n="preview_title">Preview</h2>
         <div class="pair">
           <figure>
             <figcaption id="cap-orig">Original</figcaption>
@@ -107,7 +108,7 @@
       </section>
 
       <section id="swap-wrap" class="card flush">
-        <button type="button" id="swap-toggle" class="bar" aria-expanded="false" aria-controls="swap" data-i18n="swap">Color swap</button>
+        <button type="button" id="swap-toggle" class="bar" aria-expanded="false" aria-controls="swap" data-i18n="swap">(Optional) Color Swap</button>
         <div id="swap" hidden>
           <p class="note" data-i18n="swap_help">Each row is a color found in your image and the bead it was matched to. Click a row to pick a different bead, for example to tell two similar shades apart. Colors already merged by "Merge similar colors" show as one row; lower that slider to separate them.</p>
           <table id="swap-table">
@@ -156,7 +157,7 @@
   <button type="button" id="save-pdf" class="primary" data-i18n="save_pdf" data-i18n-attr="title:pdf_hint" disabled>Save PDF</button>
 </div>
 
-<script src="i18n.js?v=28c4598a"></script>
+<script src="i18n.js?v=c00448ea"></script>
 <script src="viewer.js?v=9ed88d4a"></script>
 <script src="app.js?v=c601bf70"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7de85e9b3dcb4acba542c2c6c7b4bd82"}'></script><!-- End Cloudflare Web Analytics -->
