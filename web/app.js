@@ -311,7 +311,7 @@ function swatch(rgb, text) {
 }
 
 // Text of a picker button: cut with "…" instead of spilling out of its cell
-function label(text) {
+function cellText(text) {
   const s = document.createElement("span");
   s.className = "t";
   s.textContent = text.trim();
@@ -394,7 +394,7 @@ function renderSwap() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(c.ref === row.ref));
-      btn.append(swatch(c.rgb), label(` ${c.ref} · ${c.de}`));
+      btn.append(swatch(c.rgb), cellText(` ${c.ref} · ${c.de}`));
       btn.addEventListener("click", (e) => { e.stopPropagation(); applySwap(hex, c.ref, row.auto); });
       list.append(btn);
     }
@@ -410,7 +410,7 @@ function renderSwap() {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(p.ref === row.ref));
-      btn.append(swatch(p.rgb), label(` ${p.ref}`));
+      btn.append(swatch(p.rgb), cellText(` ${p.ref}`));
       btn.addEventListener("click", (e) => { e.stopPropagation(); applySwap(hex, p.ref, row.auto); });
       all.append(btn);
     }
