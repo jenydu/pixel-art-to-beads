@@ -76,7 +76,6 @@ async function refresh(quiet = false) {
         brand: brandLabel($("brand").value),
         title: t("sheet_title"),
         subtitle: t("sheet_size"),
-        subtitle_board: t("sheet_size_board"),
       }),
     });
     if (token !== runToken) return;

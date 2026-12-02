@@ -8,7 +8,8 @@ from PIL import Image
 
 from .palette import BRANDS, load_palette
 from .pipeline import build, prepare
-from .render import render_chart, render_preview, render_sheet, tile_boxes
+from .render import (full_board_box, render_chart, render_preview, render_sheet,
+                     tile_boxes)
 
 _cache = {}
 
@@ -16,7 +17,6 @@ _cache = {}
 SHEET_TEXTS = {
     "title": "{brand} bead pattern: {colors} colors, {beads} beads",
     "subtitle": "{cols} x {rows} cells",
-    "subtitle_board": "{cols} x {rows} cells, split into {board} x {board} pegboards",
 }
 
 
@@ -58,12 +58,11 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
     total = sum(c["count"] for c in legend)
     words = {**SHEET_TEXTS, "brand": palette.label, **json.loads(texts or "{}")}
     title = words["title"].format(brand=words["brand"], colors=len(legend), beads=total)
-    subtitle = words["subtitle_board" if board else "subtitle"].format(
-        cols=nx, rows=ny, board=board)
+    subtitle = words["subtitle"].format(cols=nx, rows=ny)
     tiles = []
     for box in tile_boxes(pattern.shape, board=board):
         # a pegboard at the edge is still drawn as a whole board, the rest left empty
-        full = (box[0], box[1], box[0] + board, box[1] + board) if board else box
+        full = full_board_box(box, pattern.shape, board) if board else box
         tile = {"box": list(box),
                 "svg": render_chart(pattern, *full, labels=labels)}
         if board:

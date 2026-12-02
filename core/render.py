@@ -143,6 +143,16 @@ def tile_boxes(shape, tile=(32, 40), board=None):
     return [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for j in range(rows) for i in range(cols)]
 
 
+def full_board_box(box, shape, board):
+    """Crop for drawing a pegboard tile: the whole board, so edge boards show their empty part.
+    Only a pattern that fits on a single board is trimmed to its own size."""
+    ny, nx = shape
+    x0, y0, x1, y1 = box
+    if nx <= board and ny <= board:
+        return box
+    return (x0, y0, x0 + board, y0 + board)
+
+
 def render_preview(pattern, scale=12):
     """Small unlabeled overview of the whole pattern, as PNG bytes."""
     img = Image.fromarray(pattern.rgb_image())
@@ -178,8 +188,6 @@ def render_sheet(pattern, legend, title, board=None, cell=40, labels="code", sub
     sub = subtitle
     if sub is None:
         sub = f"{pattern.shape[1]} x {pattern.shape[0]} cells"
-        if board:
-            sub += f", split into {board} x {board} pegboards"
     parts = [f'<g font-family="{FONT}">',
              f'<text x="{pad}" y="52" font-size="36" fill="{INK}">{escape(title)}</text>',
              f'<text x="{pad}" y="86" font-size="20" fill="{MUTED}">{escape(sub)}</text>',

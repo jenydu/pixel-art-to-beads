@@ -8,7 +8,7 @@ from PIL import Image
 
 from core.palette import BRANDS, load_palette
 from core.pipeline import build, prepare
-from core.render import render_chart, render_sheet, tile_boxes
+from core.render import full_board_box, render_chart, render_sheet, tile_boxes
 
 
 def main(argv=None):
@@ -50,7 +50,7 @@ def main(argv=None):
         (a.out / "sheet.svg").write_text(
             render_sheet(pattern, legend, title, board), encoding="utf-8")
         for n, box in enumerate(tile_boxes(pattern.shape, board=board), 1):
-            full = (box[0], box[1], box[0] + board, box[1] + board) if board else box
+            full = full_board_box(box, pattern.shape, board) if board else box
             (a.out / f"chart_{n}.svg").write_text(
                 render_chart(pattern, *full), encoding="utf-8")
         print("wrote", a.out)
