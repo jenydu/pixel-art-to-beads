@@ -153,10 +153,11 @@ def render_preview(pattern, scale=12):
 
 
 def render_sheet(pattern, legend, title, board=None, cell=40, labels="code", subtitle=None):
-    """Printable sheet as SVG: title, whole chart (red lines between boards), bead counts.
+    """Printable sheet as SVG: title, whole chart, bead counts.
 
     title / subtitle are the finished texts (the page supplies them in the chosen language)."""
-    cw, ch, chart = _chart_elements(pattern, 0, 0, None, None, cell, 5, False, board, labels)
+    # no board edge lines on the full sheet: the boards are in the separate charts
+    cw, ch, chart = _chart_elements(pattern, 0, 0, None, None, cell, 5, False, None, labels)
     pad = 36
     width = max(cw, 900) + 2 * pad
     symbols = labels == "symbol"
@@ -178,7 +179,7 @@ def render_sheet(pattern, legend, title, board=None, cell=40, labels="code", sub
     if sub is None:
         sub = f"{pattern.shape[1]} x {pattern.shape[0]} cells"
         if board:
-            sub += f", red lines every {board} cells (one pegboard)"
+            sub += f", split into {board} x {board} pegboards"
     parts = [f'<g font-family="{FONT}">',
              f'<text x="{pad}" y="52" font-size="36" fill="{INK}">{escape(title)}</text>',
              f'<text x="{pad}" y="86" font-size="20" fill="{MUTED}">{escape(sub)}</text>',

@@ -154,6 +154,9 @@ tr.picker { --cell: 8rem; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .8rem; }
 .dlg-actions button { margin: 0; }
 
+/* the saved PDF starts with the same title as the PNG sheet */
+#print-title { display: none; }
+
 /* ---- chart viewer ---- */
 .hint { margin: 0 0 .6rem; }
 .pager { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
@@ -218,5 +221,9 @@ tfoot td { font-weight: 650; border-top: 1px solid var(--gray); border-bottom: 0
   .viewer { height: auto !important; overflow: visible; border: 0; }
   .viewer .stage { position: static; transform: none !important; }
   .viewer .stage img { width: 100%; max-height: 24cm; object-fit: contain; }
+  #print-title { display: block; margin: 0 0 .6cm; }
+  #print-title strong { display: block; font-size: 16pt; }
+  #print-title span { display: block; color: #555; font-size: 11pt; }
+  #chart-h2 { display: none; }
   table { break-inside: avoid; }
 }

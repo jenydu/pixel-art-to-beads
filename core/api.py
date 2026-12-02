@@ -16,7 +16,7 @@ _cache = {}
 SHEET_TEXTS = {
     "title": "{brand} bead pattern: {colors} colors, {beads} beads",
     "subtitle": "{cols} x {rows} cells",
-    "subtitle_board": "{cols} x {rows} cells, red lines every {board} cells (one pegboard)",
+    "subtitle_board": "{cols} x {rows} cells, split into {board} x {board} pegboards",
 }
 
 
@@ -71,6 +71,8 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         tiles.append(tile)
     g = prep.grid
     return {
+        "title": title,
+        "subtitle": subtitle,
         "kind": prep.kind,
         "original": list(prep.original_size),
         "grid": {"nx": nx, "ny": ny, "period": float(g.period_x),

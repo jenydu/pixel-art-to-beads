@@ -361,13 +361,13 @@ def test_sheet_wording_can_be_translated():
     buf = io.BytesIO()
     Image.fromarray(upscale(make_art(20, seed=8), 6)).save(buf, "PNG")
     zh = {"brand": "MARD 291（完整版）", "title": "{brand} 拼豆图纸：{colors} 种颜色，共 {beads} 颗",
-          "subtitle": "{cols} × {rows} 格", "subtitle_board": "{cols} × {rows} 格，红线表示每 {board} 格一块拼豆板"}
+          "subtitle": "{cols} × {rows} 格", "subtitle_board": "{cols} × {rows} 格，按 {board} × {board} 格拆分为拼豆板"}
     sheet = api.run(buf.getvalue(), board=52, texts=json.dumps(zh))["sheet"]
     ET.fromstring(sheet)
-    assert "MARD 291（完整版） 拼豆图纸：" in sheet and "20 × 20 格，红线表示每 52 格一块拼豆板" in sheet
+    assert "MARD 291（完整版） 拼豆图纸：" in sheet and "20 × 20 格，按 52 × 52 格拆分为拼豆板" in sheet
     assert "PingFang SC" in sheet                      # a font that can draw the Chinese
     plain = api.run(buf.getvalue(), board=52)["sheet"]  # default wording unchanged
-    assert "bead pattern:" in plain and "red lines every 52 cells" in plain
+    assert "bead pattern:" in plain and "split into 52 x 52 pegboards" in plain
 
 
 def test_natural_auto_matches_the_pattern():

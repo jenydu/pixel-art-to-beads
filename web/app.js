@@ -264,6 +264,8 @@ function show(r, quiet = false) {
   $("summary").textContent = t("summary", { nx: g.nx, ny: g.ny, colors: r.legend.length, beads: r.total });
 
   buildTiles(r, quiet);
+  $("pt-title").textContent = r.title;
+  $("pt-sub").textContent = r.subtitle;
 
   const body = $("legend").tBodies[0];
   body.replaceChildren();
@@ -478,10 +480,24 @@ function pngBlob(result, key, svg) {
   return result.pngs.get(key);
 }
 
+// The same board description the PDF shows above each chart, drawn at the top of the image.
+function captioned(svg, text) {
+  const m = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+  const w = parseFloat(m[1]), h = parseFloat(m[2]);
+  const size = 22, pad = 24, head = 62;
+  const width = Math.max(w + 2 * pad, text.length * size * 0.62 + 2 * pad);
+  const esc = text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${h + head + pad}" ` +
+    `width="${width}" height="${h + head + pad}"><rect width="100%" height="100%" fill="#fff"/>` +
+    `<text x="${pad}" y="${head - 20}" font-size="${size}" fill="#191919" ` +
+    `font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">${esc}</text>` +
+    `<g transform="translate(${(width - w) / 2} ${head})">${svg}</g></svg>`;
+}
+
 function saveItems(r) {
   const items = r.tiles.map((tile, i) => ({
     key: "t" + i,
-    svg: tile.svg,
+    svg: captioned(tile.svg, captions[i]),
     label: positions[i],
     file: tile.board ? `board_${tile.board[0]}-${tile.board[1]}` : `part_${i + 1}`,
   }));
