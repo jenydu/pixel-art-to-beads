@@ -8,6 +8,7 @@ from PIL import Image
 
 from core.palette import BRANDS, load_palette
 from core.pipeline import build, prepare
+from core.oxs import render_oxs
 from core.render import full_board_box, render_chart, render_sheet, tile_boxes
 
 
@@ -47,6 +48,7 @@ def main(argv=None):
         a.out.mkdir(parents=True, exist_ok=True)
         board = a.board or None
         title = f"{pattern.palette.label}: {len(legend)} colors"
+        (a.out / "pattern.oxs").write_text(render_oxs(pattern, title), encoding="utf-8")
         (a.out / "sheet.svg").write_text(
             render_sheet(pattern, legend, title, board), encoding="utf-8")
         for n, box in enumerate(tile_boxes(pattern.shape, board=board), 1):

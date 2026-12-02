@@ -401,3 +401,19 @@ def test_multi_board_pages_are_all_full_boards():
     assert len(out["tiles"]) == 2
     full = 'viewBox="0 0 2034 2034"'   # 50 cells of 40 + 0.8-cell margin + 2
     assert all(full in tile["svg"] for tile in out["tiles"])
+
+
+def test_oxs_export_is_one_full_pattern():
+    from core import api
+    buf = io.BytesIO()
+    Image.fromarray(upscale(make_art(20, seed=4, m=70), 6)).save(buf, "PNG")
+    out = api.run(buf.getvalue(), "mard_221", board=29, clean_edges=False)   # split into boards
+    root = ET.fromstring(out["oxs"])
+    props = root.find("properties")
+    assert (props.get("chartwidth"), props.get("chartheight")) == ("70", "20")
+    palette = root.find("palette")
+    assert palette[0].get("number") == "cloth" and len(palette) == len(out["legend"]) + 1
+    stitches = root.find("fullstitches")
+    assert len(stitches) == out["total"]
+    assert {s.get("palindex") for s in stitches} <= {p.get("index") for p in palette}
+    assert max(int(s.get("x")) for s in stitches) < 70 and max(int(s.get("y")) for s in stitches) < 20

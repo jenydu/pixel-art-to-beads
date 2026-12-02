@@ -228,7 +228,7 @@ function clearResult() {
   for (const id of ["orig", "preview"]) $(id).removeAttribute("src");
   $("legend").tBodies[0].replaceChildren();
   $("swap-table").tBodies[0].replaceChildren();
-  $("save-png").disabled = $("save-pdf").disabled = true;
+  $("save-png").disabled = $("save-pdf").disabled = $("save-oxs").disabled = true;
   $("savebar").hidden = true;
   document.body.classList.remove("has-bar");
   urls.forEach(URL.revokeObjectURL);
@@ -288,7 +288,7 @@ function show(r, quiet = false) {
   lastResult = r;
   renderSwap();
   preparePng();
-  $("save-png").disabled = $("save-pdf").disabled = false;
+  $("save-png").disabled = $("save-pdf").disabled = $("save-oxs").disabled = false;
   $("savebar").hidden = false;
   document.body.classList.add("has-bar");
   $("output").hidden = false;
@@ -594,6 +594,16 @@ $("save-png").addEventListener("click", async () => {
     tab.close();
     setStatus(t("err_file"), "error");
   }
+});
+
+// One .oxs file of the whole pattern, whatever the pegboard size
+$("save-oxs").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = blobUrl(lastResult.oxs, "application/octet-stream");
+  a.download = outputName() + ".oxs";
+  document.body.append(a);
+  a.click();
+  a.remove();
 });
 
 // "Save as PDF" in the print dialog proposes the page title as the file name.

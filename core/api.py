@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 from .palette import BRANDS, load_palette
+from .oxs import render_oxs
 from .pipeline import build, prepare
 from .render import (full_board_box, render_chart, render_preview, render_sheet,
                      tile_boxes)
@@ -71,6 +72,7 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
     g = prep.grid
     return {
         "title": title,
+        "oxs": render_oxs(pattern, title),
         "subtitle": subtitle,
         "kind": prep.kind,
         "original": list(prep.original_size),
