@@ -469,8 +469,101 @@ function preparePng() {
   prepareTimer = setTimeout(() => { if (lastResult) pngFor(lastResult); }, 800);
 }
 
+// ---- saving a split pattern: one PNG per board, chosen in a dialog ----
+
+// Every PNG is made once per result and cached on it, so a click finds them ready.
+function pngBlob(result, key, svg) {
+  result.pngs ??= new Map();
+  if (!result.pngs.has(key)) result.pngs.set(key, makePng(svg));
+  return result.pngs.get(key);
+}
+
+function saveItems(r) {
+  const items = r.tiles.map((tile, i) => ({
+    key: "t" + i,
+    svg: tile.svg,
+    label: positions[i],
+    file: tile.board ? `board_${tile.board[0]}-${tile.board[1]}` : `part_${i + 1}`,
+  }));
+  items.push({ key: "sheet", svg: r.sheet, label: t("dlg_sheet"), file: "sheet" });
+  return items;
+}
+
+const dlg = $("savedlg");
+let dlgItems = [];   // {item, box, file: Promise<File|null>}
+
+function dlgUpdate() {
+  const picked = dlgItems.filter((x) => x.box.checked);
+  $("dlg-save").textContent = t("dlg_save", { n: picked.length });
+  $("dlg-save").disabled = picked.length === 0 || picked.some((x) => !x.ready);
+  if (picked.some((x) => !x.ready)) $("dlg-save").textContent = t("dlg_preparing");
+}
+
+function openSaveDialog() {
+  const r = lastResult;
+  const list = $("dlg-list");
+  list.replaceChildren();
+  dlgItems = saveItems(r).map((item) => {
+    const row = document.createElement("label");
+    row.className = "dlg-item";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = true;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.src = blobUrl(item.svg, "image/svg+xml");   // shown at once; the PNG replaces it
+    const name = document.createElement("span");
+    name.textContent = item.label;
+    row.append(box, img, name);
+    list.append(row);
+    const x = { item, box, ready: false };
+    x.file = pngBlob(r, item.key, item.svg).then((blob) => {
+      x.ready = true;
+      if (!blob) return null;
+      img.src = blobUrl(blob, "image/png");   // long-press saves a real PNG on a phone
+      dlgUpdate();
+      return new File([blob], `${outputName()}_${item.file}.png`, { type: "image/png" });
+    });
+    box.addEventListener("change", dlgUpdate);
+    return x;
+  });
+  dlgUpdate();
+  dlg.showModal();
+}
+
+$("dlg-all").addEventListener("click", () => { dlgItems.forEach((x) => (x.box.checked = true)); dlgUpdate(); });
+$("dlg-none").addEventListener("click", () => { dlgItems.forEach((x) => (x.box.checked = false)); dlgUpdate(); });
+$("dlg-cancel").addEventListener("click", () => dlg.close());
+
+$("dlg-save").addEventListener("click", async () => {
+  const files = (await Promise.all(dlgItems.filter((x) => x.box.checked).map((x) => x.file))).filter(Boolean);
+  if (!files.length) return;
+  // Phones: the share sheet takes all the files at once (on iOS: Save N Images).
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({ files });
+      dlg.close();
+    } catch (err) {
+      if (err.name !== "AbortError") setStatus(t("err_file"), "error");
+    }
+    return;
+  }
+  // Computers: one download per file. (The browser may ask once to allow several downloads.)
+  for (const f of files) {
+    const a = document.createElement("a");
+    a.href = blobUrl(f, f.type);
+    a.download = f.name;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    await new Promise((res) => setTimeout(res, 400));
+  }
+  dlg.close();
+});
+
 // The tab is opened inside the click, which browsers require, and filled in once the file exists.
 $("save-png").addEventListener("click", async () => {
+  if (lastResult.tiles.length > 1) { openSaveDialog(); return; }
   const tab = window.open("", "_blank");
   if (!tab) {
     setStatus(t("err_popup"), "error");

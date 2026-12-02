@@ -141,6 +141,19 @@ tr.picker { --cell: 8rem; }
 .anycolor .cands { max-height: 16rem; overflow-y: auto; }
 .cands button[aria-pressed=true] { background: var(--pink); border-color: #c99a9c; }
 
+/* ---- save dialog ---- */
+#savedlg { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 14px; color: var(--ink); }
+#savedlg::backdrop { background: rgba(0,0,0,.35); }
+#savedlg[open] { display: flex; flex-direction: column; }
+#savedlg h2 { margin-bottom: .3rem; }
+.dlg-tools { display: flex; gap: .5rem; margin: .4rem 0; }
+#dlg-list { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .6rem; padding: .2rem 0; }
+.dlg-item { display: flex; flex-direction: column; gap: .3rem; padding: .4rem; border: 1px solid var(--line); border-radius: var(--radius); font-size: .85rem; cursor: pointer; position: relative; }
+.dlg-item input { position: absolute; top: .55rem; left: .55rem; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; accent-color: var(--blue-strong); }
+.dlg-item img { width: 100%; height: 7rem; object-fit: contain; background: #fff; border-radius: 6px; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .8rem; }
+.dlg-actions button { margin: 0; }
+
 /* ---- chart viewer ---- */
 .hint { margin: 0 0 .6rem; }
 .pager { display: flex; flex-wrap: wrap; gap: .6rem .9rem; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
@@ -197,7 +210,7 @@ tfoot td { font-weight: 650; border-top: 1px solid var(--gray); border-bottom: 0
 
 @media print {
   body, body.has-bar { background: #fff; padding: 0; max-width: none; }
-  header, #controls, #savebar, .pair, #summary, #status, #swap-wrap, .pager, .hint, .vtools, #output > .card:first-child { display: none !important; }
+  header, #controls, #savebar, #savedlg, .pair, #summary, #status, #swap-wrap, .pager, .hint, .vtools, #output > .card:first-child { display: none !important; }
   main { display: block; }
   .card { border: 0; padding: 0; margin: 0; }
   #tiles .tile { display: block !important; break-after: page; }
