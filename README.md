@@ -62,7 +62,7 @@ Pixel art found online rarely arrives clean. It has been scaled up by some odd f
 - Pictures with no pixel grid are treated as ordinary photos and shrunk to a bead-sized grid, and you can always set the grid size yourself (the proportions stay locked).
 
 **Making the pattern**
-- Matches every color to the nearest bead or thread in perceptual (OKLab, Euclidean) distance.
+- Matches every color to the nearest bead or thread in perceptual (CIELAB, CIEDE2000) distance.
 - Color swap: see which image color became which bead, and send any one of them to a different bead. Each row suggests the closest alternatives, nearest first with their color difference; the full palette is there too if you want it.
 - Chart cells show the bead code or a symbol. Symbols are the default for brands with long or purely numeric codes (Perler, DMC).
 - Pegboard size (52 by default) splits larger patterns into boards, each numbered from 1, with red board lines on the full sheet.
