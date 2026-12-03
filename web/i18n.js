@@ -208,7 +208,7 @@ const I18N = {
     actual: "100%",
     actual_aria: "实际大小",
     github: "GitHub 仓库",
-    loading_python: "正在加载 Python（首次访问需下载约 10 MB）…",
+    loading_python: "正在加载 Python…",
     working: "处理中…",
     choose_image: "请选择一张图片开始。",
     err_process: "无法处理这张图片：",
