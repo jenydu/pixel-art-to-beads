@@ -1,7 +1,8 @@
 """Brand palettes (beadcolors raw CSVs), RGB->Lab, nearest-color matching."""
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -50,18 +51,12 @@ def rgb_to_lab(rgb):
                      200 * (f[..., 1] - f[..., 2])], axis=-1)
 
 
-# The nearest bead is not always the nicest one: a skin shade (#e9937c) went to the vivid salmon
-# F1 because it is a hair closer than the dusty, natural-looking G21. A bead that is MORE
-# colourful than the image colour looks garish, one that is a little duller just looks muted,
-# so with natural matching extra chroma costs this many times as much as lost chroma.
-CHROMA_GAIN_PENALTY = 3.0
-CHROMA_GAIN_FREE = 1.0   # chroma gain (in CIEDE2000 units) below which there is no penalty
-
-
 def delta_e2000(lab1, lab2, gain_penalty=1.0):
     """CIEDE2000, broadcasting over leading dims. Inputs (..., 3): lab1 the image color and
-    lab2 the candidate bead. With gain_penalty > 1, a bead with more chroma than the image
-    color is penalized (the distance is then not symmetric)."""
+    lab2 the candidate bead.
+
+    gain_penalty (scalar or broadcastable array) > 1 makes chroma gained (bead more vivid than
+    the image color) cost that many times as much as chroma lost, beyond CHROMA_GAIN_FREE."""
     L1, a1, b1 = (lab1[..., i] for i in range(3))
     L2, a2, b2 = (lab2[..., i] for i in range(3))
     C1, C2 = np.hypot(a1, b1), np.hypot(a2, b2)
@@ -90,9 +85,68 @@ def delta_e2000(lab1, lab2, gain_penalty=1.0):
     Sc, Sh = 1 + 0.045 * Cbp, 1 + 0.015 * Cbp * T
     Rt = -np.sin(np.radians(2 * dth)) * Rc
     dC = dCp / Sc
-    if gain_penalty != 1.0:
+    gain_penalty = np.asarray(gain_penalty, dtype=np.float64)
+    if np.any(gain_penalty != 1.0):
         dC = dC + (gain_penalty - 1) * np.maximum(dC - CHROMA_GAIN_FREE, 0)
     return np.sqrt((dLp / Sl) ** 2 + dC ** 2 + (dHp / Sh) ** 2 + Rt * dC * (dHp / Sh))
+
+
+# Skin-tone protection. Over-saturated skin reads as wrong (sunburn, a salmon face) far more
+# than a slightly muted one, and the same goes for the browns and tans of hair, wood and sand
+# (they turn orange), while for a blue or a green the eye is forgiving either way. Video
+# processors protect skin hues from saturation boosts for the same reason. So for skin-like
+# image colors, a bead that is MORE chromatic costs up to CHROMA_GAIN_PENALTY times as much as
+# one that is less; other colors are matched plainly. #e9937c (skin shading in the sample)
+# goes to the dusty G21 in MARD 221 instead of the vivid salmon F1.
+CHROMA_GAIN_PENALTY = 3.0
+CHROMA_GAIN_FREE = 1.0   # chroma gain (in CIEDE2000 units) below which there is no penalty
+SKIN_HUE = (48.0, 17.0, 15.0)  # CIELAB hue: centre, flat half-width, taper (deg): 31-65 full, 16-80 some
+SKIN_CHROMA = (10.0, 18.0, 45.0, 60.0)  # rises 10 -> 18 (not near-grays), falls 45 -> 60
+SKIN_LIGHTNESS = (22.0, 38.0)          # very dark browns are not skin shading
+
+
+def _ramp(x, lo, hi):
+    t = np.clip((x - lo) / (hi - lo), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def skin_weight(lab):
+    """(..., 3) Lab -> (...) 0..1, how skin-like a color is (smooth in hue, chroma, lightness)."""
+    lab = np.asarray(lab, dtype=np.float64)
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    h = np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360
+    centre, flat, taper = SKIN_HUE
+    d = np.abs((h - centre + 180) % 360 - 180)
+    t = np.clip((d - flat) / taper, 0.0, 1.0)
+    hue = np.cos(np.pi / 2 * t) ** 2
+    c0, c1, c2, c3 = SKIN_CHROMA
+    chroma = _ramp(C, c0, c1) * (1 - _ramp(C, c2, c3))
+    return hue * chroma * _ramp(lab[..., 0], *SKIN_LIGHTNESS)
+
+
+def match_distance(src_lab, bead_lab):
+    """The distance beads are chosen by: CIEDE2000 with skin-tone protection.
+    src_lab (n, 3), bead_lab (m, 3) -> (n, m)."""
+    src_lab = np.asarray(src_lab, dtype=np.float64)
+    gain = 1 + (CHROMA_GAIN_PENALTY - 1) * skin_weight(src_lab)
+    return delta_e2000(src_lab[:, None, :], np.asarray(bead_lab)[None, :, :],
+                       gain_penalty=gain[:, None])
+
+
+MATCH_CHUNK = 2048        # image colors per distance block: bounds memory (Pyodide) and stays in cache
+MEMO_MAX = 1 << 20        # remembered RGB -> bead results per palette
+
+
+def pack_rgb(rgb):
+    """(..., 3) uint8 -> (...) uint32 0xRRGGBB, a cheap 1-D key for unique / lookup."""
+    rgb = np.asarray(rgb, dtype=np.uint8)
+    return ((rgb[..., 0].astype(np.uint32) << 16) | (rgb[..., 1].astype(np.uint32) << 8)
+            | rgb[..., 2].astype(np.uint32))
+
+
+def unpack_rgb(keys):
+    keys = np.asarray(keys, dtype=np.uint32)
+    return np.stack([(keys >> 16) & 255, (keys >> 8) & 255, keys & 255], axis=-1).astype(np.uint8)
 
 
 @dataclass
@@ -102,7 +156,10 @@ class Palette:
     refs: list
     names: list
     rgb: np.ndarray  # (n, 3) uint8
-    lab: np.ndarray  # (n, 3)
+    lab: np.ndarray  # (n, 3), precomputed once per palette
+    # (sorted uint32 keys, bead indices): an image color is matched once per session, so
+    # changing the board, labels, order or a color swap does not repeat CIEDE2000
+    _memo: list = field(default_factory=list, repr=False, compare=False)
 
     def __len__(self):
         return len(self.refs)
@@ -116,14 +173,40 @@ class Palette:
         """Indices in the brand's own order (natural sort of ref)."""
         return sorted(range(len(self)), key=lambda i: natural_key(self.refs[i]))
 
-    def match(self, rgb, natural=False):
-        """(..., 3) RGB -> (...) indices of the nearest palette colors (CIEDE2000).
-        natural=True prefers a duller bead over a more vivid one (see CHROMA_GAIN_PENALTY)."""
+    def match(self, rgb):
+        """(..., 3) RGB -> (...) indices of the best palette colors (match_distance).
+
+        Only distinct colors are matched, and only those not matched before."""
         rgb = np.asarray(rgb, dtype=np.uint8)
-        uniq, inv = np.unique(rgb.reshape(-1, 3), axis=0, return_inverse=True)
-        d = delta_e2000(rgb_to_lab(uniq)[:, None, :], self.lab[None, :, :],
-                        CHROMA_GAIN_PENALTY if natural else 1.0)
-        return d.argmin(axis=1)[inv.reshape(-1)].reshape(rgb.shape[:-1])
+        uniq, inv = np.unique(pack_rgb(rgb.reshape(-1, 3)), return_inverse=True)
+        return self._lookup(uniq)[inv.reshape(-1)].reshape(rgb.shape[:-1])
+
+    def _lookup(self, keys):
+        """Sorted unique uint32 keys -> bead indices, through the memo."""
+        known_k, known_v = (self._memo or [(np.empty(0, np.uint32), np.empty(0, np.intp))])[0]
+        pos = np.minimum(np.searchsorted(known_k, keys), max(len(known_k) - 1, 0))
+        hit = known_k[pos] == keys if len(known_k) else np.zeros(len(keys), bool)
+        out = np.empty(len(keys), np.intp)
+        out[hit] = known_v[pos[hit]]
+        miss = keys[~hit]
+        if len(miss):
+            new = self.nearest(unpack_rgb(miss))
+            out[~hit] = new
+            if len(known_k) + len(miss) > MEMO_MAX:   # a long session of photos: start over
+                known_k, known_v = known_k[:0], known_v[:0]
+            k = np.concatenate([known_k, miss])
+            v = np.concatenate([known_v, new])
+            order = np.argsort(k, kind="stable")
+            self._memo[:] = [(k[order], v[order])]
+        return out
+
+    def nearest(self, rgb):
+        """(n, 3) RGB -> (n,) best palette indices, no memo; in bounded blocks."""
+        lab = rgb_to_lab(np.asarray(rgb).reshape(-1, 3))
+        out = np.empty(len(lab), np.intp)
+        for s in range(0, len(lab), MATCH_CHUNK):
+            out[s:s + MATCH_CHUNK] = match_distance(lab[s:s + MATCH_CHUNK], self.lab).argmin(axis=1)
+        return out
 
 
 def parse_palette(key, text):
@@ -142,8 +225,12 @@ def parse_palette(key, text):
         names.append(row[1].strip())
         rgb.append([int(v) for v in row[2:5]])
     rgb = np.array(rgb, dtype=np.uint8)
-    return Palette(key, BRANDS.get(key, key), refs, names, rgb, rgb_to_lab(rgb))
+    lab = rgb_to_lab(rgb)
+    rgb.flags.writeable = lab.flags.writeable = False   # shared through load_palette's cache
+    return Palette(key, BRANDS.get(key, key), refs, names, rgb, lab)
 
 
+@lru_cache(maxsize=None)
 def load_palette(key):
+    """Parsed once per process (the page asks for the same brand on every change)."""
     return parse_palette(key, (PALETTE_DIR / f"{key}.csv").read_text(encoding="utf-8"))

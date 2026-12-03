@@ -13,6 +13,7 @@ PAD = 4  # zero-padding factor for the coarse spectrum
 MIN_EDGE_DENSITY = 0.001  # below this share of edge pixels there is no pixel structure
 MAX_LINES = 256  # rows (or columns) sampled for the edge profiles; more adds nothing
 NOISE = 30.0  # gradients (summed over channels) below this are JPEG / dither noise
+MIN_POWER_SHARE = 0.1  # a grid line carries at least this share of the strongest line's power
 
 
 @dataclass
@@ -72,19 +73,23 @@ def _noise_floor(p, width):
 
 
 def _comb_candidates(profs, min_period, max_period, harmonics=4):
-    """[(period, comb_score, prominence)] for the peaks of the power spectrum.
+    """[(period, comb_score, prominence, power)] for the peaks of the power spectrum.
 
     comb_score is the mean log prominence of a line and its harmonics: a real fundamental has
-    strong lines at f, 2f, 3f, while f/2 has weak ones at f/2 and 3f/2."""
+    strong lines at f, 2f, 3f, while f/2 has weak ones at f/2 and 3f/2. power is the line's
+    share of the profile's total power: prominence alone over-rates high frequencies of a
+    blurred image, where the noise floor is almost zero."""
     nfft = PAD * max(len(p) for p in profs)
-    prom = 0.0
+    prom = power = 0.0
     for prof in profs:
         f, p = _spectrum(prof, nfft)
         p = p / max(p.sum(), 1e-12)
         # each axis against its own noise floor, ~8 of its natural frequency bins wide
         width = int(8 * nfft / len(prof)) | 1
         prom = prom + p / np.maximum(_noise_floor(p, width), 1e-18)
+        power = power + p
     prom = prom / len(profs)  # mean over axes
+    power = power / len(profs)
     lp = np.log1p(prom)
     band = (f >= 1 / max_period) & (f <= 1 / min_period)
     peak = np.zeros(len(f), bool)
@@ -98,7 +103,8 @@ def _comb_candidates(profs, min_period, max_period, harmonics=4):
                 break
             vals.append(lp[max(j - 2, 0):j + 3].max())
         if vals:
-            out.append((1 / f[i], float(np.mean(vals)), float(prom[i])))
+            out.append((1 / f[i], float(np.mean(vals)), float(prom[i]),
+                        float(power[max(i - 2, 0):i + 3].max())))
     return out
 
 
@@ -135,23 +141,97 @@ def _layout(n, p, off):
 
 
 def _harmonic(a, b, tol=0.04):
-    """True if a and b differ by roughly a whole factor (2x, 3x, 4x), not a real aspect."""
+    """True if a and b differ by roughly a whole factor (2x .. 12x), not a real aspect: one
+    axis locked onto a harmonic of the pixel size (blurred edges ring at p/8, say)."""
     r = max(a, b) / min(a, b)
-    return any(abs(r - n) < tol * n for n in (2, 3, 4))
+    return any(abs(r - n) < tol * n for n in range(2, 13))
+
+
+PYRAMID_MIN_SIDE = 96  # stop halving the image below this many pixels on the short side
+
+
+def _half(arr):
+    """2x2 box average (odd last row / column dropped)."""
+    h, w = arr.shape[0] // 2 * 2, arr.shape[1] // 2 * 2
+    a = arr[:h, :w].astype(np.uint16)
+    return ((a[0::2, 0::2] + a[1::2, 0::2] + a[0::2, 1::2] + a[1::2, 1::2] + 2) // 4).astype(np.uint8)
 
 
 def detect_grid(arr, min_cells=6, min_prominence=8.0):
     """arr: (H, W, C) array -> Grid; period 1 if no pixel structure is found.
 
-    One shared period is used unless x and y clearly differ (stretched pixels)."""
+    One shared period is used unless x and y clearly differ (stretched pixels).
+
+    A big smooth upscale (bicubic x30, or a blurred one) has no single-pixel step above the
+    noise threshold, so when nothing is found the image is halved and searched again; the
+    grid found there is scaled back (a border at b in the half image is at 2b here)."""
     arr = np.asarray(arr)
     h, w = arr.shape[:2]
-    sizes = {"x": w, "y": h}
-    soft, hard = {}, {}
-    soft["x"], hard["x"], dens_x = _edge_profile(arr, 1)
-    soft["y"], hard["y"], dens_y = _edge_profile(arr, 0)
-    if max(dens_x, dens_y) < MIN_EDGE_DENSITY:
+    g = _detect(arr, min_cells, min_prominence)
+    scale, small = 1, arr
+    while g.period_x == 1 == g.period_y and min(small.shape[:2]) // 2 >= PYRAMID_MIN_SIDE:
+        small, scale = _half(small), scale * 2
+        sg = _detect(small, min_cells, min_prominence)
+        if sg.period_x > 1 or sg.period_y > 1:
+            px, py = sg.period_x * scale, sg.period_y * scale
+            sx, nx = _layout(w, px, (sg.start_x * scale) % px)
+            sy, ny = _layout(h, py, (sg.start_y * scale) % py)
+            return Grid(px, py, nx, ny, sx, sy, sg.confidence)
+    return g
+
+
+JPEG_MCU = 16   # JPEG codes 8 x 8 blocks, 16 x 16 with the usual chroma subsampling
+
+
+def _jpeg_period(p, tol=0.012):
+    """True for the periods of the JPEG block grid and its harmonics: 16, 8, 5.33, 4, 3.2 ..."""
+    return p is not None and any(abs(p - JPEG_MCU / k) < tol * p for k in range(1, 9))
+
+
+def _deblock(prof):
+    """Remove the part of an edge profile that repeats every 16 px: the block edges of a JPEG,
+    at whatever offset (a cropped or screenshotted JPEG). Bin i sits at coordinate i + 1."""
+    res = (np.arange(len(prof)) + 1) % JPEG_MCU
+    mean = np.bincount(res, prof, JPEG_MCU) / np.maximum(np.bincount(res, None, JPEG_MCU), 1)
+    return prof - mean[res] + prof.mean()
+
+
+def _detect(arr, min_cells, min_prominence):
+    """Grid from the edge profiles. If the answer is a JPEG block period (8, 4, 5.33 ...),
+    search again with the block grid removed: a real grid of another size that was masked by
+    the blocks wins; a real 8 or 4 px grid is removed too, finds nothing, and stays."""
+    profiles = {a: _edge_profile(arr, ax) for a, ax in (("x", 1), ("y", 0))}
+    if max(p[2] for p in profiles.values()) < MIN_EDGE_DENSITY:
+        h, w = arr.shape[:2]
         return Grid(1.0, 1.0, w, h, 0.0, 0.0, 0.0)
+    g = _detect_from(arr.shape, profiles, min_cells, min_prominence)
+    if _jpeg_period(g.period_x if g.period_x > 1 else None) or \
+            _jpeg_period(g.period_y if g.period_y > 1 else None):
+        clean = {a: (_deblock(s), _deblock(hd), d) for a, (s, hd, d) in profiles.items()}
+        g2 = _detect_from(arr.shape, clean, min_cells, min_prominence)
+        found = g2.period_x > 1 or g2.period_y > 1
+        if found and not (_jpeg_period(g2.period_x) or _jpeg_period(g2.period_y)):
+            # a grid the blocks were hiding is a strong line in the untouched profile too; a
+            # weak line left over once a real 4 / 8 / 16 px grid was removed is not
+            ratio = min(_line_power(profiles[a][0], p2) / max(_line_power(profiles[a][0], p1), 1e-12)
+                        for a, p1, p2 in (("x", g.period_x, g2.period_x),
+                                          ("y", g.period_y, g2.period_y)))
+            if ratio >= 0.5:
+                return g2
+    return g
+
+
+def _line_power(prof, period):
+    """Power of the profile at one frequency (period 1 = none: the mean, which is ~0)."""
+    pos = np.arange(len(prof)) + 1.0
+    return float(abs(np.exp(-2j * np.pi * pos / period) @ (prof * np.hanning(len(prof)))) ** 2)
+
+
+def _detect_from(shape, profiles, min_cells, min_prominence):
+    h, w = shape[:2]
+    sizes = {"x": w, "y": h}
+    soft = {a: profiles[a][0] for a in "xy"}
+    hard = {a: profiles[a][1] for a in "xy"}
 
     def pick(axes):
         n = min(sizes[a] for a in axes)
@@ -161,12 +241,22 @@ def detect_grid(arr, min_cells=6, min_prominence=8.0):
         cands = _comb_candidates(used, 2.0, n / min_cells)
         if not cands:
             return None, 0.0
-        # the lowest-frequency line whose comb score is close to the best
-        top = max(c[1] for c in cands)
-        good = [c for c in cands if c[1] >= 0.85 * top and c[2] >= min_prominence]
-        if not good:
+        # real lines: prominent over the noise floor and carrying real power; among those, the
+        # lowest-frequency one whose comb score is close to the best
+        strongest = max(c[3] for c in cands)
+        real = [c for c in cands if c[2] >= min_prominence and c[3] >= MIN_POWER_SHARE * strongest]
+        if not real:
             return None, max(c[2] for c in cands)
-        p, _, prom = max(good, key=lambda c: c[0])
+        top = max(c[1] for c in real)
+        good = [c for c in real if c[1] >= 0.85 * top]
+        p, _, prom, power = max(good, key=lambda c: c[0])
+        # a real line at a whole multiple of p with MORE power than p's is the pixel size and p
+        # its harmonic: noise-floor prominence favours high frequencies, so the comb score can
+        # prefer a sharp 8 px grid's 2nd harmonic (4 px). A false 2p line is always weak.
+        bigger = [c for c in real if c[0] > 1.5 * p and c[3] > power
+                  and abs(c[0] / p - round(c[0] / p)) < 0.03 * round(c[0] / p)]
+        if bigger:
+            p, _, prom, _ = max(bigger, key=lambda c: c[0])
         return p, prom
 
     p, conf = pick(["x", "y"])

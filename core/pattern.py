@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from .clean import transparent_mask
-from .palette import CHROMA_GAIN_PENALTY, Palette, delta_e2000, rgb_to_lab
+from .palette import Palette, match_distance, rgb_to_lab
 
 # Chart symbols. No letters or digits (they read as codes or row numbers), and no * : ; which
 # are too small in a cell. Punctuation first, then shapes every system font has, then pairs.
@@ -18,7 +18,6 @@ class Pattern:
     palette: Palette
     cells: np.ndarray  # (ny, nx) int, -1 = empty
     source: np.ndarray  # (ny, nx, 3) uint8, the image color each cell was matched from
-    natural: bool = False  # matched with a preference for duller over more vivid beads
 
     @property
     def shape(self):
@@ -54,10 +53,9 @@ class Pattern:
         current = np.zeros(len(uniq), int)
         current[inv] = self.cells[solid]
         flat = np.flatnonzero(solid.reshape(-1))   # cell index = y * nx + x
-        auto = self.palette.match(uniq, self.natural)
+        auto = self.palette.match(uniq)
         keep = np.argsort(-counts, kind="stable")[:max_rows]
-        d = delta_e2000(rgb_to_lab(uniq[keep])[:, None, :], self.palette.lab[None, :, :],
-                        CHROMA_GAIN_PENALTY if self.natural else 1.0)
+        d = match_distance(rgb_to_lab(uniq[keep]), self.palette.lab)
         rows = []
         for k, u in enumerate(keep):
             near = np.argsort(d[k], kind="stable")[:n_candidates]
@@ -93,7 +91,7 @@ class Pattern:
         return out
 
 
-def build_pattern(rgba, palette, swaps=None, natural=False):
+def build_pattern(rgba, palette, swaps=None):
     """Match every opaque cell of an (ny, nx, 4) array to its nearest palette color.
 
     swaps: {"rrggbb": ref} sends that source color to a chosen bead instead of the nearest
@@ -103,11 +101,11 @@ def build_pattern(rgba, palette, swaps=None, natural=False):
     solid = ~transparent_mask(rgba)
     if solid.any():
         uniq, inv = np.unique(rgba[solid][:, :3], axis=0, return_inverse=True)
-        chosen = palette.match(uniq, natural)
+        chosen = palette.match(uniq)
         index = {r: i for i, r in enumerate(palette.refs)}
         for hexkey, ref in (swaps or {}).items():
             if ref in index and len(hexkey) == 6:
                 rgb = [int(hexkey[i:i + 2], 16) for i in (0, 2, 4)]
                 chosen[(uniq == rgb).all(axis=1)] = index[ref]
         cells[solid] = chosen[inv.reshape(-1)]
-    return Pattern(palette, cells, rgba[..., :3].astype(np.uint8), natural)
+    return Pattern(palette, cells, rgba[..., :3].astype(np.uint8))
