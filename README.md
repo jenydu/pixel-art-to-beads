@@ -77,27 +77,26 @@ Pixel art found online is rarely clean. It may be scaled by an odd factor, stret
 
 ## Supported brands
 
-<table>
-<tr><th>Source</th><th>Brand</th><th align="right">Colors</th></tr>
-<tr><td rowspan="2"><a href="https://www.pixel-beads.com/mard-bead-color-chart">pixel-beads.com MARD chart (2026 revised edition)</a>, via <a href="https://github.com/maxcleme/beadcolors">beadcolors</a></td><td>MARD (full)</td><td align="right">291</td></tr>
-<tr><td>MARD (basic, series A–H and M)</td><td align="right">221</td></tr>
-<tr><td rowspan="13"><a href="https://github.com/maxcleme/beadcolors">beadcolors</a></td><td>Perler</td><td align="right">103</td></tr>
-<tr><td>Perler Mini</td><td align="right">41</td></tr>
-<tr><td>Perler Caps</td><td align="right">26</td></tr>
-<tr><td>Hama Midi</td><td align="right">92</td></tr>
-<tr><td>Hama Mini</td><td align="right">78</td></tr>
-<tr><td>Hama Maxi</td><td align="right">25</td></tr>
-<tr><td>Nabbi</td><td align="right">30</td></tr>
-<tr><td>Artkal A (2.6 mm)</td><td align="right">145</td></tr>
-<tr><td>Artkal C (2.6 mm)</td><td align="right">174</td></tr>
-<tr><td>Artkal M (2.6 mm)</td><td align="right">220</td></tr>
-<tr><td>Artkal R (5 mm)</td><td align="right">89</td></tr>
-<tr><td>Artkal S (5 mm)</td><td align="right">199</td></tr>
-<tr><td>Yant</td><td align="right">119</td></tr>
-<tr><td rowspan="1"><a href="https://threadcolors.com/">threadcolors.com</a>, scraped by <code>tools/scrape_threadcolors.py</code></td><td>DMC (cross-stitch thread)</td><td align="right">454</td></tr>
-</table>
+| Source | Brand | Colors |
+| --- | --- | ---: |
+| [beadcolors](https://github.com/maxcleme/beadcolors) | MARD (full) | 291 |
+|  | MARD (basic) | 221 |
+|  | Perler | 103 |
+|  | Perler Mini | 41 |
+|  | Perler Caps | 26 |
+|  | Hama Midi | 92 |
+|  | Hama Mini | 78 |
+|  | Hama Maxi | 25 |
+|  | Nabbi | 30 |
+|  | Artkal A (2.6 mm) | 145 |
+|  | Artkal C (2.6 mm) | 174 |
+|  | Artkal M (2.6 mm) | 220 |
+|  | Artkal R (5 mm) | 89 |
+|  | Artkal S (5 mm) | 199 |
+|  | Yant | 119 |
+| [threadcolors.com](https://threadcolors.com/) | DMC (cross-stitch thread) | 454 |
 
-Bead colors come from [beadcolors](https://github.com/maxcleme/beadcolors), a community-maintained collection (MIT licensed; contributors are credited in `data/palettes/*.csv`). `build.py` copies it into `data/palettes/`.
+Bead colors come from [beadcolors](https://github.com/maxcleme/beadcolors), a community-maintained collection (MIT licensed; contributors are credited in `data/palettes/*.csv`). `build.py` copies it into `data/palettes/`. MARD values come from the [pixel-beads.com MARD chart (2026 revised edition)](https://www.pixel-beads.com/mard-bead-color-chart); MARD (basic) is its series A–H and M, the standard 221 colors.
 
 All colors are on-screen approximations. Real beads and thread vary by batch and lighting, so check a swatch before a big project.
 

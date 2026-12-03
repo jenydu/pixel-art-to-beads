@@ -77,27 +77,26 @@
 
 ## 支持的品牌
 
-<table>
-<tr><th>数据来源</th><th>品牌</th><th align="right">颜色数</th></tr>
-<tr><td rowspan="2"><a href="https://www.pixel-beads.com/mard-bead-color-chart">pixel-beads.com 的 MARD 色卡（2026 修订版）</a>，经由 <a href="https://github.com/maxcleme/beadcolors">beadcolors</a></td><td>MARD（完整版）</td><td align="right">291</td></tr>
-<tr><td>MARD（基础版，A–H 和 M 系列）</td><td align="right">221</td></tr>
-<tr><td rowspan="13"><a href="https://github.com/maxcleme/beadcolors">beadcolors</a></td><td>Perler</td><td align="right">103</td></tr>
-<tr><td>Perler Mini</td><td align="right">41</td></tr>
-<tr><td>Perler Caps</td><td align="right">26</td></tr>
-<tr><td>Hama Midi</td><td align="right">92</td></tr>
-<tr><td>Hama Mini</td><td align="right">78</td></tr>
-<tr><td>Hama Maxi</td><td align="right">25</td></tr>
-<tr><td>Nabbi</td><td align="right">30</td></tr>
-<tr><td>Artkal A（2.6 mm）</td><td align="right">145</td></tr>
-<tr><td>Artkal C（2.6 mm）</td><td align="right">174</td></tr>
-<tr><td>Artkal M（2.6 mm）</td><td align="right">220</td></tr>
-<tr><td>Artkal R（5 mm）</td><td align="right">89</td></tr>
-<tr><td>Artkal S（5 mm）</td><td align="right">199</td></tr>
-<tr><td>Yant</td><td align="right">119</td></tr>
-<tr><td rowspan="1"><a href="https://threadcolors.com/">threadcolors.com</a>，由 <code>tools/scrape_threadcolors.py</code> 抓取</td><td>DMC（十字绣线）</td><td align="right">454</td></tr>
-</table>
+| 数据来源 | 品牌 | 颜色数 |
+| --- | --- | ---: |
+| [beadcolors](https://github.com/maxcleme/beadcolors) | MARD（完整版） | 291 |
+|  | MARD（基础版） | 221 |
+|  | Perler | 103 |
+|  | Perler Mini | 41 |
+|  | Perler Caps | 26 |
+|  | Hama Midi | 92 |
+|  | Hama Mini | 78 |
+|  | Hama Maxi | 25 |
+|  | Nabbi | 30 |
+|  | Artkal A（2.6 mm） | 145 |
+|  | Artkal C（2.6 mm） | 174 |
+|  | Artkal M（2.6 mm） | 220 |
+|  | Artkal R（5 mm） | 89 |
+|  | Artkal S（5 mm） | 199 |
+|  | Yant | 119 |
+| [threadcolors.com](https://threadcolors.com/) | DMC（十字绣线） | 454 |
 
-拼豆颜色来自 [beadcolors](https://github.com/maxcleme/beadcolors)，一个社区维护的色卡集合（MIT 许可；贡献者署名见 `data/palettes/*.csv`）。`build.py` 会把它复制到 `data/palettes/`。
+拼豆颜色来自 [beadcolors](https://github.com/maxcleme/beadcolors)，一个社区维护的色卡集合（MIT 许可；贡献者署名见 `data/palettes/*.csv`）。`build.py` 会把它复制到 `data/palettes/`。MARD 的色值取自 [pixel-beads.com 的 MARD 色卡（2026 修订版）](https://www.pixel-beads.com/mard-bead-color-chart)；MARD（基础版）是其中的 A–H 和 M 系列，即标准的 221 色。
 
 所有颜色都只是屏幕上的近似值。真实的拼豆和绣线会因批次和光线而不同，做大件作品前请先对一对色样。
 
