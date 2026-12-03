@@ -52,9 +52,9 @@ legend { padding: 0 .4rem; font-size: .9rem; font-weight: 600; color: var(--oliv
 #savebar { position: fixed; z-index: 5; right: 1rem; bottom: 1rem; display: flex; gap: .6rem; padding: .5rem; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
 #savebar[hidden] { display: none; }
 #savebar { max-width: calc(100vw - 1.5rem); }   /* never wider than the screen: the buttons shrink to fit */
-#savebar button { flex: 0 1 7.5rem; min-width: 0; padding-left: .5rem; padding-right: .5rem; position: relative; white-space: nowrap; overflow: hidden; }
-/* on a narrow screen "Save" is dropped (kept for screen readers) so PNG / PDF / OXS fit */
-@media (max-width: 27rem) { #savebar .verb { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+#savebar { align-items: center; }
+#savebar > span { flex: none; padding-left: .3rem; font-size: .95rem; color: var(--muted); white-space: nowrap; }
+#savebar button { flex: 0 1 auto; min-width: 3.6rem; padding-left: .7rem; padding-right: .7rem; white-space: nowrap; }
 @media (max-width: 30rem) { #savebar { right: .75rem; bottom: .75rem; gap: .4rem; padding: .4rem; } #savebar button { font-size: .9rem; } }
 #output > .card:last-child { margin-bottom: 0; }   /* top and bottom of the page get the same space */
 body.has-bar { padding-bottom: 5.5rem; }   /* so the bar never covers the last card */
