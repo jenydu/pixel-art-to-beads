@@ -111,7 +111,7 @@ The Python runs in your browser through [Pyodide](https://pyodide.org/) (numpy a
 
 ## Limits
 
-- Very blurry, sparse art may give "no grid found". Enter the grid size by hand.
+- Very blurry or heavily compressed art may give "no grid found" or a wrong size. Enter the grid size by hand.
 - Images scaled up 2x or less aren't detected automatically.
 - Images over about 4000 px per side may run out of browser memory.
 

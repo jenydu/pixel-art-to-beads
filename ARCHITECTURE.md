@@ -57,31 +57,68 @@ and never trims a dark ring that is part of the art.
   256 evenly spread lines, so the cost does not depend on image size (3200 x 2000 takes ~0.05 s).
   Pixel borders form a periodic pulse train in it.
 - In its spectrum the real pixel size is the lowest-frequency line whose harmonics are also
-  strong. That rejects f/2 (weak odd harmonics) and multiples of f. The period is refined by a
-  direct DFT and the phase comes from the DFT angle. If the image is almost exactly n cells wide
-  the period snaps to width / n. First-difference edges decide whether the phase marks borders
-  (sharp pixels) or cell centers (bilinear ramps).
-- x and y get separate periods when they differ by more than 4% and are not a 2-4x harmonic
-  (stretched pixels).
-- No structure (under 0.1% edge pixels, or no spectral line above prominence 8): images up to
-  150 px are used pixel for pixel, bigger ones are treated as a photo and averaged to 50 cells
-  on the long side. The user can always type a grid size.
-- Known limits: scales of 2x or less, and heavy blur on sparse art, can be missed.
+  strong. That rejects f/2 (weak odd harmonics) and multiples of f. Only real lines compete:
+  prominent over the local noise floor (8) AND carrying at least 10% of the strongest line's
+  power. Prominence alone over-rates high frequencies of a blurred image, whose noise floor is
+  almost zero there (a 28.6 px grid was read as its 8th harmonic, 3.58 px). The period is refined
+  by a direct DFT and the phase comes from the DFT angle. If the image is almost exactly n cells
+  wide the period snaps to width / n. First-difference edges decide whether the phase marks
+  borders (sharp pixels) or cell centers (bilinear ramps).
+- A real line at a whole multiple of the pick that carries MORE power than it wins: the pick
+  was a harmonic (a sharp 8 px grid read as 4 px). A false 2x line is always weak.
+- x and y get separate periods when they differ by more than 4% and are not a 2-12x harmonic
+  (stretched pixels); a whole-number ratio means one axis locked onto a harmonic.
+- JPEG: its 8 x 8 / 16 x 16 blocks put lines at 16/k px (16, 8, 5.33, 4, 3.2 ...). When the answer
+  is one of those, the part of the profile that repeats every 16 px is removed (any offset) and
+  the search is repeated. The new answer is kept only if it is also a strong line in the
+  untouched profile (at least half the power of the first), so a real 4 / 8 / 16 px upscale
+  stays.
+- Big smooth upscales (bicubic x30, blurred) have no single-pixel step above the noise threshold:
+  when nothing is found the image is halved (2 x 2 box) and searched again, down to ~96 px.
+- No structure (under 0.1% edge pixels, or no real line): images up to 150 px are used pixel for
+  pixel, bigger ones are treated as a photo and averaged to 50 cells on the long side. The user
+  can always type a grid size.
+- Known limits: scales of 2x or less, small (~120 px) and very large (x40) bilinear upscales, very heavy blur
+  (Gaussian sigma ~ half a cell) or JPEG quality ~30 can be missed. On a synthetic benchmark
+  (random art and sprites at 2.5-40x, nearest / bilinear / bicubic / Lanczos, blur up to 0.2 cell,
+  JPEG down to quality 50) 62% of grids are found, against 31% before these changes; on
+  sharp and JPEG'd 4 / 8 / 16 px upscales 103 of 192, against 87.
 
-**sample_cells** takes the median of each cell's central half, where blur and resampling damage
-is smallest. **clear_background** empties near-white or transparent cells connected to the edge
+**sample_cells** takes the median of each cell's middle, where blur and resampling damage is
+smallest (photos: the mean of the whole cell). The middle is a quarter of the cell per axis, at
+least ~3 px and at most half (`pipeline.sample_window`): narrower stays clear of blurred and
+ringing edges, but too few pixels let JPEG noise through. It works a row of cells at a time with array
+operations, never a Python loop per cell, which under Pyodide cost seconds at 200 x 200.
+**clear_background** empties near-white or transparent cells connected to the edge
 (4-neighbour flood fill, so white inside an outline stays). **unify_colors** merges shades within
-a small Lab distance, most common first.
+a small Lab distance, most common first. It compares a block of colors with all kept colors at
+once and walks only the unmatched ones in order, so the greedy result is unchanged.
+`tests/test_perf_paths.py` checks both against the plain per-cell / per-color loops.
 
-**Matching** uses CIEDE2000 over the unique colors only; with "natural colors" on, a bead more
-chromatic than the image color is penalized (`CHROMA_GAIN_PENALTY`), so a skin shade does not turn
-into a vivid salmon. `Pattern.conversions()` lists each image
+**Matching** uses CIEDE2000 over the unique colors only, in blocks of 2048 colors (bounded memory
+in WebAssembly). Palettes are parsed once (`load_palette` is cached, Lab precomputed) and each
+palette remembers RGB -> bead, so a swap or a change of board, labels or order
+matches nothing again. `api.py` also caches the sampled cells per grid and tolerance.
+Matching protects skin tones (`palette.match_distance`): for skin-like image colors (CIELAB hue
+31-65 degrees, tapering to 16-80; chroma 18-45, tapering from 10 and to 60; not very dark), a
+bead MORE chromatic than the image color costs up to 3x as much (`CHROMA_GAIN_PENALTY`), so a
+skin shade does not turn into a vivid salmon (#e9937c: G21, not F1). All other colors match by
+plain CIEDE2000, so blues, greens, magentas and pale highlights are not dulled. This replaced a
+"natural colors" switch that applied the penalty to every color. A reference-weighted CIEDE2000
+(terms from the image color only, which removes the formula's lean towards vivid beads in
+near-ties) was tried and dropped: it also turned dark navy outlines royal blue and out-of-gamut
+blues slate gray.
+`Pattern.conversions()` lists each image
 color, its bead and the 12 nearest alternatives; the page sends back `{rrggbb: ref}` swaps and
 `build_pattern(swaps=...)` applies them per image color. Symbols are punctuation and shapes (no
 letters or digits), assigned in code order so a color keeps its symbol.
 
 **render** produces SVG, because text and lines stay sharp when zoomed, on high-DPI screens and
-in a printed PDF, where a raster would be resampled. Pegboard size (default 52) splits the chart
+in a printed PDF, where a raster would be resampled. Cells are one `<path>` per bead color, a
+rectangle per horizontal run, not a `<rect>` per cell: a fraction of the size and no hairline
+seams between cells when scaled. Labels are black or white by WCAG contrast ratio (luminance
+above ~0.179 gets black), the same rule as the page's swatches in `app.js`.
+Pegboard size (default 52) splits the chart
 into boards numbered from 1, with red board lines on the full sheet.
 
 ## Frontend

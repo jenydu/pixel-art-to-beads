@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js?v=f387c7bf");
+const worker = new Worker("worker.js?v=2f2377b7");
 
 let nextId = 1;
 const pending = new Map();
@@ -69,7 +69,6 @@ async function refresh(quiet = false) {
       order: $("order").value,
       clean: $("clean").checked,
       mirror: $("mirror").checked,
-      natural: $("natural").checked,
       labels: $("labels").value,
       swaps: JSON.stringify(swaps),
       texts: JSON.stringify({   // wording of the saved sheet, which Python draws
@@ -297,7 +296,12 @@ function show(r, quiet = false) {
 // ---- color swap ----
 
 const hexOf = (rgb) => rgb.map((v) => v.toString(16).padStart(2, "0")).join("");
-const textOn = (rgb) => (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] > 140 ? "#000" : "#fff");
+// Black or white, whichever has the higher WCAG contrast ratio (same rule as core/render.py)
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const textOn = (rgb) => (luminance(rgb) > Math.sqrt(1.05 * 0.05) - 0.05 ? "#000" : "#fff");
 
 function swatch(rgb, text) {
   const s = document.createElement("span");
@@ -671,7 +675,6 @@ $("brand").addEventListener("change", () => {
   schedule();
 });
 $("mirror").addEventListener("change", schedule);
-$("natural").addEventListener("change", schedule);
 $("labels").addEventListener("change", schedule);
 $("board").addEventListener("input", schedule);
 $("order").addEventListener("change", schedule);

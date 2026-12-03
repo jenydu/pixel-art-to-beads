@@ -84,9 +84,27 @@ def test_dmc_pattern_end_to_end():
     assert out["legend"] and all(c["symbol"] and c["ref"].isalnum() for c in out["legend"])
 
 
-def test_natural_prefers_duller_bead():
-    # #e9937c (skin shading) is nearest to the vivid salmon F1 in MARD 221; "natural" picks G21
+def test_skin_shading_gets_the_dusty_bead_not_the_vivid_one():
+    # #e9937c (skin shading in the sample) is nearest to the vivid salmon F1 in MARD 221 by plain
+    # CIEDE2000; skin-tone protection picks the dusty G21
     p = load_palette("mard_221")
     src = np.array([[0xe9, 0x93, 0x7c]], dtype=np.uint8)
-    assert p.refs[p.match(src)[0]] == "F1"
-    assert p.refs[p.match(src, natural=True)[0]] == "G21"
+    lab = rgb_to_lab(src)
+    assert p.refs[delta_e2000(lab[:, None], p.lab[None]).argmin()] == "F1"
+    assert p.refs[p.match(src)[0]] == "G21"
+
+
+def test_skin_protection_leaves_other_colors_alone():
+    from core.palette import skin_weight
+    skin = rgb_to_lab(np.array([[0xe9, 0x93, 0x7c], [0xf9, 0xcc, 0xab], [0xc6, 0x8e, 0x6a]]))
+    other = rgb_to_lab(np.array([[30, 90, 220], [40, 170, 60], [128, 128, 128], [230, 20, 40],
+                                 [250, 230, 20], [20, 12, 8], [160, 40, 200]]))
+    assert (skin_weight(skin) > 0.6).all()
+    assert (skin_weight(other) < 0.05).all()
+    # so for every non-skin color the pick is exactly plain CIEDE2000
+    p = load_palette("hama")
+    rgb = np.random.default_rng(2).integers(0, 256, (4000, 3)).astype(np.uint8)
+    lab = rgb_to_lab(rgb)
+    plain = delta_e2000(lab[:, None], p.lab[None]).argmin(axis=1)
+    off = skin_weight(lab) == 0
+    assert off.mean() > 0.4 and (p.match(rgb)[off] == plain[off]).all()

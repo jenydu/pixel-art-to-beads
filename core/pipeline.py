@@ -40,6 +40,13 @@ def prepare(rgba, clean_edges=True):
     return Prepared(rgba, grid, kind, original)
 
 
+def sample_window(grid):
+    """Share of each cell (per axis) whose median gives its color: the middle quarter, clear
+    of blurred or ringing edges, but at least ~3 px so JPEG noise in small cells is averaged
+    out, and at most the middle half."""
+    return float(np.clip(3.0 / max(min(grid.period_x, grid.period_y), 1.0), 0.25, 0.5))
+
+
 def custom_grid(prep, cells_x, cells_y):
     h, w = prep.rgba.shape[:2]
     cx = int(np.clip(cells_x, 1, MAX_CELLS))
@@ -47,21 +54,30 @@ def custom_grid(prep, cells_x, cells_y):
     return Grid(w / cx, h / cy, cx, cy, 0.0, 0.0, 1.0)
 
 
-def build(prep, palette, cells_x=0, cells_y=0, tolerance=6.0, clean_edges=True, swaps=None,
-          mirror=False, natural=False):
-    """Prepared image -> Pattern. cells_x/cells_y > 0 replaces the detected grid; swaps is
-    {"rrggbb": ref} (see build_pattern). mirror flips the
-    pattern left to right."""
+def sample(prep, cells_x=0, cells_y=0, tolerance=6.0, clean_edges=True):
+    """Prepared image -> (ny, nx, 4) cell colors: sampled, background cleared, shades merged.
+
+    Independent of brand, board, labels, order, mirror and swaps, so the page caches it."""
     custom = cells_x > 0 and cells_y > 0
     grid = custom_grid(prep, cells_x, cells_y) if custom else prep.grid
     if prep.kind == "photo":
         cells = sample_cells(prep.rgba, grid, window=1.0, reduce="mean")
     else:
-        cells = sample_cells(prep.rgba, grid)
+        cells = sample_cells(prep.rgba, grid, window=sample_window(grid))
     if clean_edges:
         cells = crop_to_content(clear_background(cells))
     if tolerance > 0:
         cells = unify_colors(cells, tolerance)
+    return cells
+
+
+def build(prep, palette, cells_x=0, cells_y=0, tolerance=6.0, clean_edges=True, swaps=None,
+          mirror=False, cells=None):
+    """Prepared image -> Pattern. cells_x/cells_y > 0 replaces the detected grid; swaps is
+    {"rrggbb": ref} (see build_pattern). mirror flips the
+    pattern left to right. cells: the result of sample() for these settings, if cached."""
+    if cells is None:
+        cells = sample(prep, cells_x, cells_y, tolerance, clean_edges)
     if mirror:
         cells = cells[:, ::-1]
-    return build_pattern(cells, palette, swaps=swaps, natural=natural)
+    return build_pattern(cells, palette, swaps=swaps)

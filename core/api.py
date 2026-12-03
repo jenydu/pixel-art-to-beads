@@ -8,7 +8,7 @@ from PIL import Image
 
 from .palette import BRANDS, load_palette
 from .oxs import render_oxs
-from .pipeline import build, prepare
+from .pipeline import build, prepare, sample
 from .render import (full_board_box, render_chart, render_preview, render_sheet,
                      tile_boxes)
 
@@ -33,25 +33,41 @@ def _prepare(data, clean_edges):
     if _cache.get("key") != key:
         rgba = np.array(Image.open(io.BytesIO(data)).convert("RGBA"))
         _cache.clear()
-        _cache.update(key=key, prep=prepare(rgba, clean_edges))
+        _cache.update(key=key, prep=prepare(rgba, clean_edges), cells={})
     return _cache["prep"]
+
+
+def _cells(prep, cells_x, cells_y, tolerance, clean_edges):
+    """sample() for the current image, cached per grid / tolerance (a few recent settings),
+    so a color swap or a new brand, board size, label or order skips sampling and merging."""
+    key = (cells_x, cells_y, float(tolerance), clean_edges)
+    memo = _cache["cells"]
+    if key not in memo:
+        if len(memo) >= 4:
+            memo.pop(next(iter(memo)))
+        memo[key] = sample(prep, cells_x, cells_y, tolerance, clean_edges)
+    return memo[key]
 
 
 def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         order="code", clean_edges=True, labels="code", swaps="{}", texts="{}",
-        mirror=False, natural=True):
+        mirror=False, natural=None):
     """Image bytes -> everything the page shows.
 
     cells_x / cells_y > 0 replaces the detected grid (relative to the trimmed art).
     board > 0 splits the chart into pegboards of board x board cells.
-    order: "code" or "count" for the bead list. Returns plain dict/list/str/bytes."""
+    order: "code" or "count" for the bead list. Returns plain dict/list/str/bytes.
+    natural: ignored (kept so an old cached page can still call this); matching now protects
+    skin tones by itself (palette.match_distance)."""
     data = data.to_py().tobytes() if hasattr(data, "to_py") else bytes(data)
     prep = _prepare(data, bool(clean_edges))
     if brand not in BRANDS:
         brand = "mard_291"
     palette = load_palette(brand)
-    pattern = build(prep, palette, int(cells_x), int(cells_y), tolerance, bool(clean_edges),
-                    json.loads(swaps or "{}"), bool(mirror), bool(natural))
+    cx, cy = (int(cells_x), int(cells_y)) if int(cells_x) > 0 and int(cells_y) > 0 else (0, 0)
+    cells = _cells(prep, cx, cy, tolerance, bool(clean_edges))
+    pattern = build(prep, palette, swaps=json.loads(swaps or "{}"), mirror=bool(mirror),
+                    cells=cells)
     labels = "symbol" if labels == "symbol" else "code"
     ny, nx = pattern.shape
     board = int(board) if board and board > 0 else None

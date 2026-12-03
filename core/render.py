@@ -5,6 +5,7 @@ printed / saved PDF, where a raster image would be resampled and look soft."""
 import io
 from xml.sax.saxutils import escape
 
+import numpy as np
 from PIL import Image
 
 FONT = ("system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', "
@@ -21,9 +22,24 @@ def _hex(rgb):
     return "#%02x%02x%02x" % tuple(int(v) for v in rgb)
 
 
+# WCAG 2 relative luminance at which black and white text have the same contrast ratio:
+# (L + 0.05) / 0.05 == 1.05 / (L + 0.05)
+_EQUAL_CONTRAST = (1.05 * 0.05) ** 0.5 - 0.05   # ~0.179
+
+
+def luminance(rgb):
+    """WCAG 2 relative luminance of an sRGB color, 0 (black) .. 1 (white)."""
+    c = [v / 255 for v in (int(x) for x in rgb)]
+    r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
 def _text_fill(rgb):
-    r, g, b = (int(v) for v in rgb)
-    return "#000" if 0.299 * r + 0.587 * g + 0.114 * b > 140 else "#fff"
+    """Black or white, whichever has the higher contrast ratio on this bead.
+
+    Plain luma (0.299 R + 0.587 G + 0.114 B) on gamma-encoded values puts white on red,
+    green and orange beads, where black reads clearly better (pure red: 5.3:1 against 4.0:1)."""
+    return "#000" if luminance(rgb) > _EQUAL_CONTRAST else "#fff"
 
 
 def _num(v):
@@ -44,31 +60,41 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     w, h = x1 - x0, y1 - y0
     m = cell * 0.8
     out = []
-    # cells
-    out.append('<g shape-rendering="crispEdges">')
+    # cells: one path per bead color, each horizontal run of equal cells one rectangle.
+    # Far fewer elements than a <rect> per cell (faster to parse, rasterize and print), and
+    # no hairline seams between neighbouring cells when the chart is scaled.
     names = pattern.labels(labels)
-    texts = []
+    sub = np.full((h, w), -1, int)
+    hh, ww = max(min(h, ny - y0), 0), max(min(w, nx - x0), 0)
+    sub[:hh, :ww] = pattern.cells[y0:y0 + hh, x0:x0 + ww]
+    rgb = pattern.palette.rgb
+    fills = {int(i): _text_fill(rgb[i]) for i in np.unique(sub[sub >= 0])}
+    paths = {i: [] for i in fills}
     for j in range(h):
-        for i in range(w):
-            if y0 + j >= ny or x0 + i >= nx:
-                continue
-            idx = pattern.cells[y0 + j, x0 + i]
-            if idx < 0:
-                continue
-            rgb = pattern.palette.rgb[idx]
-            px, py = m + i * cell, m + j * cell
-            out.append(f'<rect x="{_num(px)}" y="{_num(py)}" width="{_num(cell)}" '
-                       f'height="{_num(cell)}" fill="{_hex(rgb)}"/>')
-            label = names[idx]
-            size = ""
-            if labels == "symbol":
-                if len(label) > 1:   # two-character symbols
-                    size = f' font-size="{_num(cell * 0.26)}"'
-            elif len(label) > 3:   # long codes shrink to stay inside the cell
-                size = f' font-size="{_num(cell * min(0.34, 0.86 / (0.62 * len(label))))}"'
-            texts.append(f'<text x="{_num(px + cell / 2)}" y="{_num(py + cell / 2)}" '
-                         f'fill="{_text_fill(rgb)}"{size}>{escape(label)}</text>')
+        row = sub[j]
+        cut = np.flatnonzero(np.diff(row)) + 1
+        for a, b in zip(np.r_[0, cut], np.r_[cut, w]):
+            if row[a] >= 0:
+                paths[int(row[a])].append(f"M{_num(m + a * cell)} {_num(m + j * cell)}"
+                                          f"h{_num((b - a) * cell)}v{_num(cell)}"
+                                          f"h{_num(-(b - a) * cell)}z")
+    out.append('<g shape-rendering="crispEdges">')
+    for i, d in paths.items():
+        out.append(f'<path fill="{_hex(rgb[i])}" d="{"".join(d)}"/>')
     out.append("</g>")
+    texts = {"#000": [], "#fff": []}   # grouped by ink: no fill attribute on every label
+    for j, i in zip(*np.nonzero(sub >= 0)):
+        idx = int(sub[j, i])
+        px, py = m + i * cell, m + j * cell
+        label = names[idx]
+        size = ""
+        if labels == "symbol":
+            if len(label) > 1:   # two-character symbols
+                size = f' font-size="{_num(cell * 0.26)}"'
+        elif len(label) > 3:   # long codes shrink to stay inside the cell
+            size = f' font-size="{_num(cell * min(0.34, 0.86 / (0.62 * len(label))))}"'
+        texts[fills[idx]].append(f'<text x="{_num(px + cell / 2)}" y="{_num(py + cell / 2)}"'
+                                 f'{size}>{escape(label)}</text>')
 
     def number(pos, local):
         return local if local_numbers else pos + local
@@ -90,8 +116,9 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
         out.append(f'<path d="{d}" stroke="{color}" stroke-width="{width}"{dash} fill="none" '
                    f'shape-rendering="crispEdges"/>')
     fs = cell * (0.34 if labels == "code" else 0.52)
+    ink = "".join(f'<g fill="{c}">{"".join(t)}</g>' for c, t in texts.items() if t)
     out.append(f'<g font-family="{FONT}" font-size="{_num(fs)}" text-anchor="middle" '
-               f'dominant-baseline="central">{"".join(texts)}</g>')
+               f'dominant-baseline="central">{ink}</g>')
     if board:
         bx = [m + i * cell for i in range(w + 1) if (x0 + i) % board == 0 and 0 < x0 + i < nx]
         by = [m + j * cell for j in range(h + 1) if (y0 + j) % board == 0 and 0 < y0 + j < ny]
