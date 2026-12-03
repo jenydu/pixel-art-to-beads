@@ -17,7 +17,7 @@
     <span aria-hidden="true">|</span>
     <button type="button" data-lang="zh" lang="zh-CN">简体中文</button>
   </nav>
-  <p data-i18n="tagline">Upload pixel art and get a bead chart in your brand's colors. Everything runs in your browser; the image is not uploaded anywhere.</p>
+  <p data-i18n="tagline">Upload pixel art and get a bead chart in your brand's colors. Runs in your browser; nothing is uploaded.</p>
   <p class="noai"><strong data-i18n="noai_lead">No AI</strong><span data-i18n="noai_rest">: just ordinary image processing.</span></p>
 </header>
 
@@ -62,11 +62,11 @@
     </label>
 
     <label class="check"><input type="checkbox" id="clean" checked>
-      <span data-i18n="trim">Trim borders and remove the white / transparent background</span>
+      <span data-i18n="trim">Trim borders and clear the white / transparent background</span>
     </label>
 
     <label class="check"><input type="checkbox" id="natural" checked>
-      <span data-i18n="natural">Prefer natural colors (avoid beads more vivid than the image)</span>
+      <span data-i18n="natural">Prefer natural colors (no beads more vivid than the image)</span>
     </label>
 
     <label class="check"><input type="checkbox" id="mirror">
@@ -110,7 +110,7 @@
       <section id="swap-wrap" class="card flush">
         <button type="button" id="swap-toggle" class="bar" aria-expanded="false" aria-controls="swap" data-i18n="swap">(Optional) Color Swap</button>
         <div id="swap" hidden>
-          <p class="note" data-i18n="swap_help">Each row is a color found in your image and the bead it was matched to. Click a row to pick a different bead, for example to tell two similar shades apart. Colors already merged by "Merge similar colors" show as one row; lower that slider to separate them.</p>
+          <p class="note" data-i18n="swap_help">Each row is an image color and the bead it matched. Click a row to pick a different bead, e.g. to separate two similar shades. Colors merged by "Merge similar colors" show as one row; lower that slider to split them.</p>
           <table id="swap-table">
             <thead><tr><th data-i18n="swap_h_color">Image color</th><th data-i18n="swap_h_bead">Bead</th><th class="num" data-i18n="swap_h_cells">Cells</th></tr></thead>
             <tbody></tbody>
@@ -136,7 +136,7 @@
             <button type="button" id="next" aria-label="Next part" data-i18n="next" data-i18n-attr="aria-label:next_aria">Next ›</button>
           </div>
         </div>
-        <p class="note hint" data-i18n="hint">Zoom with + and −, Ctrl/⌘ + scroll, or pinch. Drag to move. Double-click to zoom in and out.</p>
+        <p class="note hint" data-i18n="hint">Zoom with + / −, Ctrl/⌘ + scroll, or pinch. Drag to pan. Double-click to zoom.</p>
         <div id="tiles"></div>
       </section>
 
