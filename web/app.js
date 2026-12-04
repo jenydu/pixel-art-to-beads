@@ -26,6 +26,7 @@ let custom = null;        // null = use the detected grid, else [columns, rows]
 let detected = null;      // [columns, rows] found by Python
 let lastResult = null;
 let swaps = {};           // {"rrggbb": bead ref} chosen in the color swap panel
+let board = [0, 0];       // pegboard [width, height] in cells; [0, 0] = don't split. Custom sizes apply on "Apply"
 let beadOrder = "code";   // bead list (and saved sheet) sorted by "code" or "count"
 let sortRef = {};        // {"rrggbb": bead ref} the rows are grouped under; moves only on "Reorder"
 let openRow = null;       // hex of the swap row whose picker is open
@@ -85,8 +86,8 @@ async function refresh(quiet = false) {
       cx: custom ? custom[0] : 0,
       cy: custom ? custom[1] : 0,
       tol: parseFloat($("tol").value),
-      board: parseInt($("board").value, 10) || 0,
-      boardH: parseInt($("board-h").value, 10) || 0,
+      board: board[0],
+      boardH: board[1],
       order: beadOrder,
       clean: $("clean").checked,
       mirror: $("mirror").checked,
@@ -514,7 +515,7 @@ async function makePng(svg) {
 let pngJob = { result: null };
 function pngFor(result) {
   if (pngJob.result !== result) {
-    pngJob = { result, made: makePng(result.sheet).then((blob) => blob && URL.createObjectURL(blob)) };
+    pngJob = { result, made: makePng(result.sheet) };
   }
   return pngJob.made;
 }
@@ -604,60 +605,54 @@ $("dlg-all").addEventListener("click", () => { dlgItems.forEach((x) => (x.box.ch
 $("dlg-none").addEventListener("click", () => { dlgItems.forEach((x) => (x.box.checked = false)); dlgUpdate(); });
 $("dlg-cancel").addEventListener("click", () => dlg.close());
 
-$("dlg-save").addEventListener("click", async () => {
-  const files = (await Promise.all(dlgItems.filter((x) => x.box.checked).map((x) => x.file))).filter(Boolean);
-  if (!files.length) return;
-  // Phones: the share sheet takes all the files at once (on iOS: Save N Images).
+// Save files: on a phone the share sheet takes them all at once (iOS: Save N Images), elsewhere
+// each is downloaded (the browser may ask once to allow several downloads). True if saved.
+async function saveFiles(files) {
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files })) {
     try {
       await navigator.share({ files });
-      dlg.close();
+      return true;
     } catch (err) {
       if (err.name !== "AbortError") setStatus(t("err_file"), "error");
+      return false;
     }
-    return;
   }
-  // Computers: one download per file. (The browser may ask once to allow several downloads.)
-  for (const f of files) {
+  for (const [i, f] of files.entries()) {
+    if (i) await new Promise((res) => setTimeout(res, 400));
     const a = document.createElement("a");
     a.href = blobUrl(f, f.type);
     a.download = f.name;
     document.body.append(a);
     a.click();
     a.remove();
-    await new Promise((res) => setTimeout(res, 400));
   }
-  dlg.close();
+  return true;
+}
+
+$("dlg-save").addEventListener("click", async () => {
+  const files = (await Promise.all(dlgItems.filter((x) => x.box.checked).map((x) => x.file))).filter(Boolean);
+  if (files.length && await saveFiles(files)) dlg.close();
 });
 
-// The tab is opened inside the click, which browsers require, and filled in once the file exists.
+// One board: the sheet (chart and bead list) is downloaded straight away. Split: pick boards.
 $("save-png").addEventListener("click", async () => {
   if (lastResult.tiles.length > 1) { openSaveDialog(); return; }
-  const tab = window.open("", "_blank");
-  if (!tab) {
-    setStatus(t("err_popup"), "error");
-    return;
-  }
-  tab.document.title = outputName();
-  tab.document.body.textContent = t("working");
+  const btn = $("save-png");
+  btn.disabled = true;
   try {
-    const url = await pngFor(lastResult);
-    if (!url) throw new Error("no file");
-    tab.location.href = url;
+    const blob = await pngFor(lastResult);
+    if (!blob) throw new Error("no file");
+    await saveFiles([new File([blob], outputName() + ".png", { type: "image/png" })]);
   } catch (err) {
-    tab.close();
     setStatus(t("err_file"), "error");
+  } finally {
+    btn.disabled = false;
   }
 });
 
 // One .oxs file of the whole pattern, whatever the pegboard size
 $("save-oxs").addEventListener("click", () => {
-  const a = document.createElement("a");
-  a.href = blobUrl(lastResult.oxs, "application/octet-stream");
-  a.download = outputName() + ".oxs";
-  document.body.append(a);
-  a.click();
-  a.remove();
+  saveFiles([new File([lastResult.oxs], outputName() + ".oxs", { type: "application/octet-stream" })]);
 });
 
 // "Save as PDF" in the print dialog proposes the page title as the file name.
@@ -778,16 +773,39 @@ for (const b of document.querySelectorAll("button.sort")) {
     refresh(true);
   });
 }
-// Pegboard: a preset, or "Custom size…" which shows the number box
+// Pegboard: a preset applies at once; "Custom size…" shows width × height boxes that apply only
+// with the Apply button (or Enter), so typing a size does not redraw the chart on every key.
+const boardInput = () => [parseInt($("board").value, 10), parseInt($("board-h").value, 10)];
+const boardValid = ([w, h]) => w >= 4 && h >= 4 && w <= 200 && h <= 200;
+function markBoardApply() {
+  const v = boardInput();
+  $("board-apply").disabled = !boardValid(v) || (v[0] === board[0] && v[1] === board[1]);
+}
 $("board-preset").addEventListener("change", () => {
   const v = $("board-preset").value;
   $("board-custom").hidden = v !== "custom";
-  if (v === "custom") { $("board").focus(); $("board").select(); }
-  else { $("board").value = v; $("board-h").value = v; }
+  if (v === "custom") {
+    if (board[0] > 0) { $("board").value = board[0]; $("board-h").value = board[1]; }
+    markBoardApply();
+    $("board").focus();
+    $("board").select();
+    return;
+  }
+  board = [+v, +v];
   schedule();
 });
-$("board").addEventListener("input", schedule);
-$("board-h").addEventListener("input", schedule);
+function applyBoard() {
+  const v = boardInput();
+  if (!boardValid(v)) return;
+  board = v;
+  markBoardApply();
+  refresh();
+}
+$("board-apply").addEventListener("click", applyBoard);
+for (const id of ["board", "board-h"]) {
+  $(id).addEventListener("input", markBoardApply);
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); applyBoard(); } });
+}
 $("clean").addEventListener("change", () => {
   custom = null;   // the trimmed art changes, so a custom size no longer means the same thing
   lockRatio = null;

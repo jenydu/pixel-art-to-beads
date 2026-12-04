@@ -316,9 +316,11 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
   html, body { background: #fff; }
   .topbar, .sidebar, #savebar, #savedlg, #status, #swap-wrap, .pager, .hint, .vtools, .reshead, #preview-panel, #dropcover, .seg { display: none !important; }
   .app { display: block; padding: 0; max-width: none; }
-  /* title and boards first, the bead list on the last page */
-  .main { display: flex; flex-direction: column; padding: 0; max-width: none; }
-  #rail { order: 2; display: block !important; position: static; max-height: none; overflow: visible; }
+  /* a printed page is narrow enough for the phone layout's order, so set it here: title and
+     boards (both in the chart panel) first, the bead list after them */
+  .main { display: flex !important; flex-direction: column; padding: 0; max-width: none; }
+  #work { order: 1; } #chart-panel { order: 2; }
+  #rail { order: 3; display: block !important; position: static; max-height: none; overflow: visible; }
   .panel { border: 0; padding: 0; margin: 0; }
   #tiles .tile { display: block !important; break-after: page; }
   #tiles .tile figcaption { display: block !important; }
@@ -330,4 +332,5 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
   #print-title span { display: block; color: #555; font-size: 11pt; }
   #chart-h2 { display: none; }
   table { break-inside: avoid; font-size: 10pt; }
+  button.sort::after { display: none; }
 }
