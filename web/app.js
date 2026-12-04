@@ -708,6 +708,16 @@ $("file").addEventListener("change", (e) => {
   if (f) loadImage(f, f.name);
 });
 $("empty-choose").addEventListener("click", () => $("file").click());
+$("sample").addEventListener("click", async () => {
+  try {
+    const res = await fetch("sample.jpg");
+    if (!res.ok) throw new Error(res.status);
+    $("file").value = "";
+    await loadImage(await res.blob(), "sample.jpg");
+  } catch (err) {
+    setStatus(t("err_process") + err.message, "error");
+  }
+});
 
 // Drag an image anywhere onto the page, or paste one (Ctrl/⌘ + V).
 const isImage = (f) => f && f.type.startsWith("image/");

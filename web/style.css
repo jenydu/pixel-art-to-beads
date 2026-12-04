@@ -113,6 +113,9 @@ output { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85
 label.check { display: flex; gap: .55rem; align-items: flex-start; margin: .55rem 0 0; font-size: .88rem; cursor: pointer; }
 label.check input { width: 1rem; height: 1rem; margin: .18rem 0 0; flex: none; accent-color: var(--accent); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+#settings fieldset { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#settings fieldset > legend { float: left; width: 100%; }
+#settings fieldset > legend + * { clear: both; }
 fieldset:disabled .gridsize, fieldset:disabled label.check { opacity: .5; }
 
 /* segmented control: buttons, or radio inputs inside labels */
@@ -152,13 +155,12 @@ fieldset:disabled .gridsize, fieldset:disabled label.check { opacity: .5; }
 .dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .55rem;
   min-height: min(62vh, 34rem); padding: 2rem 1.25rem; text-align: center;
   border: 1.5px dashed var(--line-strong); border-radius: 14px; background: var(--surface); }
-.dropzone svg { width: 52px; height: 52px; margin-bottom: .4rem; fill: none; stroke: var(--faint); stroke-width: 1.6; }
-.dropzone svg circle { fill: var(--accent-soft); stroke: var(--accent); }
 .dropzone h2 { font-size: 1.25rem; font-weight: 650; letter-spacing: -.01em; }
-.dropzone .row { margin-top: .4rem; }
-.dropzone button { min-height: 38px; padding: .4rem 1rem; font-size: .92rem; }
-.dropzone .fine { max-width: 30rem; margin-top: 1.25rem; color: var(--faint); font-size: .8rem; }
-.dropzone .fine strong { color: var(--muted); margin-left: .25rem; }
+.drop-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .55rem; margin-top: .35rem; color: var(--muted); }
+.drop-actions button.primary { min-height: 38px; padding: .4rem 1rem; font-size: .92rem; }
+.drop-actions button.link { font-size: .92rem; }
+.dropzone .fine { max-width: 30rem; margin-top: 1.5rem; color: var(--faint); font-size: .8rem; line-height: 1.7; }
+.dropzone .fine strong { color: var(--muted); }
 #dropcover { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1.5rem;
   background: rgba(31, 111, 97, .1); backdrop-filter: blur(2px); }
 #dropcover div { padding: 1.5rem 2.25rem; border: 2px dashed var(--accent); border-radius: 14px;

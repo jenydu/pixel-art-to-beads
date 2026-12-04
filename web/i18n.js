@@ -2,6 +2,8 @@
 // {name} marks a value that is filled in. Color names and bead codes are never translated.
 const I18N = {
   en: {
+    drop_or: "or",
+    sample_link: "try a sample image",
     cap_cleaned: "Cleaned, {nx} × {ny}",
     alt_cleaned: "Cleaned image: one color per cell",
     engine_title: "The image engine (Python) runs in your browser; nothing is uploaded",
@@ -13,7 +15,6 @@ const I18N = {
     change_image: "Click to change",
     pasted_name: "Pasted image",
     drop_title: "Drop pixel art here",
-    drop_sub: "or paste an image, or",
     drop_release: "Drop to load the image",
     privacy: "Runs entirely in your browser. Your image is never uploaded.",
     err_not_image: "That file is not an image.",
@@ -134,6 +135,8 @@ const I18N = {
     brand_dmc: "DMC",
   },
   zh: {
+    drop_or: "或",
+    sample_link: "试试示例图片",
     cap_cleaned: "清理后，{nx} × {ny}",
     alt_cleaned: "清理后的图片：每格一种颜色",
     engine_title: "图像引擎（Python）在你的浏览器中运行，不会上传任何内容",
@@ -145,7 +148,6 @@ const I18N = {
     change_image: "点击更换",
     pasted_name: "粘贴的图片",
     drop_title: "把像素画拖到这里",
-    drop_sub: "或粘贴图片，或者",
     drop_release: "松开即可载入图片",
     privacy: "完全在浏览器中运行，图片不会被上传。",
     err_not_image: "这个文件不是图片。",

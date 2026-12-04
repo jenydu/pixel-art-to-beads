@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=c7a9c629">
+<link rel="stylesheet" href="style.css?v=c201dc6d">
 </head>
 <body>
 <header class="topbar">
@@ -91,8 +91,8 @@
       <label class="check"><input type="checkbox" id="mirror">
         <span data-i18n="mirror">Mirror (flip left to right)</span>
       </label>
+      <h2 class="sec" id="labels-label" data-i18n="labels">Cell labels</h2>
       <div class="field">
-        <span id="labels-label" data-i18n="labels">Cell labels</span>
         <div class="seg" role="radiogroup" aria-labelledby="labels-label">
           <label><input type="radio" name="labels" value="code" checked><span data-i18n="labels_code">Codes</span></label>
           <label><input type="radio" name="labels" value="symbol"><span data-i18n="labels_symbol">Symbols</span></label>
@@ -104,13 +104,14 @@
   <div class="main">
     <main id="work" aria-live="polite">
       <section id="empty" class="dropzone">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="5"/><circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/><circle cx="18" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></svg>
         <h2 data-i18n="drop_title">Drop pixel art here</h2>
-        <p class="muted" data-i18n="drop_sub">or paste an image, or</p>
-        <div class="row center">
+        <p class="drop-actions">
+          <span data-i18n="drop_or">or</span>
           <button type="button" class="primary" id="empty-choose" data-i18n="choose">Choose image…</button>
-        </div>
-        <p class="fine"><span data-i18n="privacy">Runs entirely in your browser. Your image is never uploaded.</span>
+          <span data-i18n="drop_or">or</span>
+          <button type="button" id="sample" class="link" data-i18n="sample_link">try a sample image</button>
+        </p>
+        <p class="fine"><span data-i18n="privacy">Runs entirely in your browser. Your image is never uploaded.</span><br>
           <strong data-i18n="noai_lead">No AI</strong><span data-i18n="noai_rest">: just ordinary image processing.</span></p>
       </section>
 
@@ -216,9 +217,9 @@
   </div>
 </dialog>
 
-<script src="i18n.js?v=5172dd41"></script>
+<script src="i18n.js?v=99a165c9"></script>
 <script src="viewer.js?v=9ed88d4a"></script>
-<script src="app.js?v=5bcbed50"></script>
+<script src="app.js?v=ccab7d1a"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7de85e9b3dcb4acba542c2c6c7b4bd82"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
