@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=3cedc551">
+<link rel="stylesheet" href="style.css?v=c7a9c629">
 </head>
 <body>
 <header class="topbar">
@@ -39,7 +39,6 @@
           <small id="file-meta" data-i18n="drop_hint">or drop / paste it anywhere</small>
         </span>
       </label>
-      <button type="button" id="sample" class="link" data-i18n="sample">Try a sample</button>
 
       <label class="field"><span data-i18n="brand">Brand</span>
         <select id="brand" disabled></select>
@@ -52,20 +51,18 @@
         <span id="board-label" data-i18n="board">Pegboard</span>
         <div class="row">
           <select id="board-preset" aria-labelledby="board-label">
-            <option value="0" data-i18n="board_none">Don't split</option>
+            <option value="0" data-i18n="board_none" selected>Don't split</option>
             <option value="29">29 × 29</option>
-            <option value="52" selected>52 × 52</option>
+            <option value="52">52 × 52</option>
             <option value="custom" data-i18n="board_custom">Custom size…</option>
           </select>
-          <input type="number" id="board" min="4" max="200" inputmode="numeric" value="52" hidden
-                 aria-label="Cells per side" data-i18n-attr="aria-label:board_aria">
         </div>
-      </div>
-      <div class="field">
-        <span id="labels-label" data-i18n="labels">Cell labels</span>
-        <div class="seg" role="radiogroup" aria-labelledby="labels-label">
-          <label><input type="radio" name="labels" value="code" checked><span data-i18n="labels_code">Codes</span></label>
-          <label><input type="radio" name="labels" value="symbol"><span data-i18n="labels_symbol">Symbols</span></label>
+        <div class="row gridsize" id="board-custom" hidden>
+          <input type="number" id="board" min="4" max="200" inputmode="numeric" value="52"
+                 aria-label="Board width (cells)" data-i18n-attr="aria-label:board_w_aria">
+          <span aria-hidden="true">×</span>
+          <input type="number" id="board-h" min="4" max="200" inputmode="numeric" value="52"
+                 aria-label="Board height (cells)" data-i18n-attr="aria-label:board_h_aria">
         </div>
       </div>
 
@@ -94,6 +91,13 @@
       <label class="check"><input type="checkbox" id="mirror">
         <span data-i18n="mirror">Mirror (flip left to right)</span>
       </label>
+      <div class="field">
+        <span id="labels-label" data-i18n="labels">Cell labels</span>
+        <div class="seg" role="radiogroup" aria-labelledby="labels-label">
+          <label><input type="radio" name="labels" value="code" checked><span data-i18n="labels_code">Codes</span></label>
+          <label><input type="radio" name="labels" value="symbol"><span data-i18n="labels_symbol">Symbols</span></label>
+        </div>
+      </div>
     </form>
   </div>
 
@@ -105,7 +109,6 @@
         <p class="muted" data-i18n="drop_sub">or paste an image, or</p>
         <div class="row center">
           <button type="button" class="primary" id="empty-choose" data-i18n="choose">Choose image…</button>
-          <button type="button" id="empty-sample" data-i18n="sample">Try a sample</button>
         </div>
         <p class="fine"><span data-i18n="privacy">Runs entirely in your browser. Your image is never uploaded.</span>
           <strong data-i18n="noai_lead">No AI</strong><span data-i18n="noai_rest">: just ordinary image processing.</span></p>
@@ -147,6 +150,19 @@
     </main>
 
     <aside id="rail" hidden>
+      <section id="swap-wrap" class="panel">
+        <h2 class="sec" data-i18n="swap">Adjust colors</h2>
+        <p class="note" data-i18n="swap_help">Each row is a color from the cleaned image and the bead it became. Click a row to see its cells on the preview and pick a different bead.</p>
+        <table id="swap-table">
+          <thead><tr><th data-i18n="swap_h_color">Image color</th><th data-i18n="th_code">Code</th><th class="num" data-i18n="th_count">Count</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="row">
+          <button type="button" id="swap-reorder" data-i18n="swap_reorder" disabled>Reorder</button>
+          <button type="button" id="swap-reset" data-i18n="swap_reset" disabled>Reset all swaps</button>
+        </div>
+      </section>
+
       <section class="panel" id="legend-panel">
         <h2 class="sec" data-i18n="beads_needed">Bead list</h2>
         <table id="legend">
@@ -158,19 +174,6 @@
           <tbody></tbody>
           <tfoot><tr><td colspan="2" data-i18n="total">Total</td><td class="num" id="total"></td></tr></tfoot>
         </table>
-      </section>
-
-      <section id="swap-wrap" class="panel">
-        <h2 class="sec" data-i18n="swap">Adjust colors</h2>
-        <p class="note" data-i18n="swap_help">Each row is a color from the cleaned image and the bead it became. Click a row to see its cells on the preview and pick a different bead.</p>
-        <table id="swap-table">
-          <thead><tr><th data-i18n="swap_h_color">Image color</th><th data-i18n="swap_h_bead">Bead</th><th class="num" data-i18n="swap_h_cells">Cells</th></tr></thead>
-          <tbody></tbody>
-        </table>
-        <div class="row">
-          <button type="button" id="swap-reorder" data-i18n="swap_reorder" disabled>Reorder</button>
-          <button type="button" id="swap-reset" data-i18n="swap_reset" disabled>Reset all swaps</button>
-        </div>
       </section>
     </aside>
 
@@ -213,9 +216,9 @@
   </div>
 </dialog>
 
-<script src="i18n.js?v=56038385"></script>
+<script src="i18n.js?v=5172dd41"></script>
 <script src="viewer.js?v=9ed88d4a"></script>
-<script src="app.js?v=ed33226b"></script>
+<script src="app.js?v=5bcbed50"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7de85e9b3dcb4acba542c2c6c7b4bd82"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

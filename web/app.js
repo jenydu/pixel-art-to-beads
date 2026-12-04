@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js?v=2f2377b7");
+const worker = new Worker("worker.js?v=6609dd4e");
 
 let nextId = 1;
 const pending = new Map();
@@ -86,6 +86,7 @@ async function refresh(quiet = false) {
       cy: custom ? custom[1] : 0,
       tol: parseFloat($("tol").value),
       board: parseInt($("board").value, 10) || 0,
+      boardH: parseInt($("board-h").value, 10) || 0,
       order: beadOrder,
       clean: $("clean").checked,
       mirror: $("mirror").checked,
@@ -290,8 +291,7 @@ function show(r, quiet = false) {
   $("orig").alt = t("alt_original");
   $("cleaned").alt = t("alt_cleaned");
   $("preview").alt = t("alt_preview");
-  const stats = [["stat_cells", { nx: g.nx, ny: g.ny }], ["stat_colors", { n: r.legend.length }],
-    ["stat_beads", { n: r.total }]];
+  const stats = [["stat_colors", { n: r.legend.length }], ["stat_beads", { n: r.total }]];
   if (r.tiles.length > 1 && r.tiles[0].board) stats.push(["stat_boards", { n: r.tiles.length }]);
   $("stats").replaceChildren(...stats.map(([key, v]) => {
     const chip = document.createElement("span");
@@ -708,7 +708,6 @@ $("file").addEventListener("change", (e) => {
   if (f) loadImage(f, f.name);
 });
 $("empty-choose").addEventListener("click", () => $("file").click());
-$("empty-sample").addEventListener("click", () => $("sample").click());
 
 // Drag an image anywhere onto the page, or paste one (Ctrl/⌘ + V).
 const isImage = (f) => f && f.type.startsWith("image/");
@@ -741,16 +740,6 @@ window.addEventListener("paste", (e) => {
   $("file").value = "";
   loadImage(f, f.name && f.name !== "image.png" ? f.name : t("pasted_name"));
 });
-$("sample").addEventListener("click", async () => {
-  try {
-    const res = await fetch("sample.jpg");
-    if (!res.ok) throw new Error(res.status);
-    $("file").value = "";
-    await loadImage(await res.blob(), "sample.jpg");
-  } catch (err) {
-    setStatus(t("err_process") + err.message, "error");
-  }
-});
 function applyBrandDefaults() {
   // brands with long codes (Perler's 80-15179) read better as symbols
   setRadio("labels", brandInfo[$("brand").value]?.symbols ? "symbol" : "code");
@@ -782,12 +771,13 @@ for (const b of document.querySelectorAll("button.sort")) {
 // Pegboard: a preset, or "Custom size…" which shows the number box
 $("board-preset").addEventListener("change", () => {
   const v = $("board-preset").value;
-  $("board").hidden = v !== "custom";
+  $("board-custom").hidden = v !== "custom";
   if (v === "custom") { $("board").focus(); $("board").select(); }
-  else $("board").value = v;
+  else { $("board").value = v; $("board-h").value = v; }
   schedule();
 });
 $("board").addEventListener("input", schedule);
+$("board-h").addEventListener("input", schedule);
 $("clean").addEventListener("change", () => {
   custom = null;   // the trimmed art changes, so a custom size no longer means the same thing
   lockRatio = null;

@@ -313,8 +313,10 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
 @media print {
   html, body { background: #fff; }
   .topbar, .sidebar, #savebar, #savedlg, #status, #swap-wrap, .pager, .hint, .vtools, .reshead, #preview-panel, #dropcover, .seg { display: none !important; }
-  .app, .main { display: block; padding: 0; max-width: none; }
-  #rail { display: block !important; position: static; max-height: none; overflow: visible; }
+  .app { display: block; padding: 0; max-width: none; }
+  /* title and boards first, the bead list on the last page */
+  .main { display: flex; flex-direction: column; padding: 0; max-width: none; }
+  #rail { order: 2; display: block !important; position: static; max-height: none; overflow: visible; }
   .panel { border: 0; padding: 0; margin: 0; }
   #tiles .tile { display: block !important; break-after: page; }
   #tiles .tile figcaption { display: block !important; }

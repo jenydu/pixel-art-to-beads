@@ -51,11 +51,12 @@ def _cells(prep, cells_x, cells_y, tolerance, clean_edges):
 
 def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         order="code", clean_edges=True, labels="code", swaps="{}", texts="{}",
-        mirror=False, natural=None):
+        mirror=False, natural=None, board_h=0):
     """Image bytes -> everything the page shows.
 
     cells_x / cells_y > 0 replaces the detected grid (relative to the trimmed art).
-    board > 0 splits the chart into pegboards of board x board cells.
+    board > 0 splits the chart into pegboards of board (wide) x board_h (tall) cells;
+    board_h = 0 means square.
     order: "code" or "count" for the bead list. Returns plain dict/list/str/bytes.
     natural: ignored (kept so an old cached page can still call this); matching now protects
     skin tones by itself (palette.match_distance)."""
@@ -71,6 +72,8 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
     labels = "symbol" if labels == "symbol" else "code"
     ny, nx = pattern.shape
     board = int(board) if board and board > 0 else None
+    if board:
+        board = (board, int(board_h) if board_h and board_h > 0 else board)
     legend = pattern.legend(order)
     total = sum(c["count"] for c in legend)
     words = {**SHEET_TEXTS, "brand": palette.label, **json.loads(texts or "{}")}
@@ -83,7 +86,7 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         tile = {"box": list(box),
                 "svg": render_chart(pattern, *full, labels=labels)}
         if board:
-            tile["board"] = [box[1] // board + 1, box[0] // board + 1]
+            tile["board"] = [box[1] // board[1] + 1, box[0] // board[0] + 1]
         tiles.append(tile)
     g = prep.grid
     return {

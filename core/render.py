@@ -120,8 +120,9 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     out.append(f'<g font-family="{FONT}" font-size="{_num(fs)}" text-anchor="middle" '
                f'dominant-baseline="central">{ink}</g>')
     if board:
-        bx = [m + i * cell for i in range(w + 1) if (x0 + i) % board == 0 and 0 < x0 + i < nx]
-        by = [m + j * cell for j in range(h + 1) if (y0 + j) % board == 0 and 0 < y0 + j < ny]
+        bw, bh = _board_size(board)
+        bx = [m + i * cell for i in range(w + 1) if (x0 + i) % bw == 0 and 0 < x0 + i < nx]
+        by = [m + j * cell for j in range(h + 1) if (y0 + j) % bh == 0 and 0 < y0 + j < ny]
         d = _lines(bx, box[2], box[3]) + _lines(by, box[0], box[1], vertical=False)
         if d:
             out.append(f'<path d="{d}" stroke="{BOARD_LINE}" stroke-width="3" fill="none"/>')
@@ -158,16 +159,24 @@ def render_chart(pattern, x0=0, y0=0, x1=None, y1=None, cell=40, major=5,
     return _svg(w, h, body)
 
 
+def _board_size(board):
+    """A pegboard as (width, height) in cells: an int means a square board."""
+    if isinstance(board, (tuple, list)):
+        return int(board[0]), int(board[1])
+    return int(board), int(board)
+
+
 def tile_boxes(shape, tile=(32, 40), board=None):
     """(x0, y0, x1, y1) crops covering (ny, nx).
 
-    With board: pegboard-sized squares from the top-left (edge ones are clipped to the pattern;
+    With board: pegboard-sized rectangles (board is an int or (width, height)) from the top-left (edge ones are clipped to the pattern;
     the page draws them as full boards).
     Otherwise evenly sized pieces of at most tile=(cols, rows)."""
     ny, nx = shape
     if board:
-        return [(x, y, min(x + board, nx), min(y + board, ny))
-                for y in range(0, ny, board) for x in range(0, nx, board)]
+        bw, bh = _board_size(board)
+        return [(x, y, min(x + bw, nx), min(y + bh, ny))
+                for y in range(0, ny, bh) for x in range(0, nx, bw)]
     cols, rows = -(-nx // tile[0]), -(-ny // tile[1])
     xs = [round(i * nx / cols) for i in range(cols + 1)]
     ys = [round(i * ny / rows) for i in range(rows + 1)]
@@ -179,9 +188,10 @@ def full_board_box(box, shape, board):
     Only a pattern that fits on a single board is trimmed to its own size."""
     ny, nx = shape
     x0, y0, x1, y1 = box
-    if nx <= board and ny <= board:
+    bw, bh = _board_size(board)
+    if nx <= bw and ny <= bh:
         return box
-    return (x0, y0, x0 + board, y0 + board)
+    return (x0, y0, x0 + bw, y0 + bh)
 
 
 def render_preview(pattern, scale=12, cleaned=False):
