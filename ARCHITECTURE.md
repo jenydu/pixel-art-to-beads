@@ -138,8 +138,23 @@ into boards numbered from 1, with red board lines on the full sheet.
   Python never knows the language: the page passes the wording of the saved sheet to
   `api.run(texts=...)`. `tests/test_i18n.py` checks both languages have the same keys and
   placeholders. Color names and bead codes are not translated.
-- The status message floats at the top while Python loads or an image is processed, so a phone
-  user sees it. Settings are fixed in a card on wide screens and scroll on their own.
+- Layout: a sticky top bar (name, the Python engine's state as a dot: loading / ready / error,
+  language switch); settings on the left (image and brand, then pattern, pixel grid, cleanup). The
+  middle is the preview, the main view: the original and the cleaned image (`api.run`'s
+  `cleaned`: the sampled cell colors before matching) side by side, the pattern big below, under
+  a header of stat chips and the save buttons. The right rail holds the bead list and Adjust
+  colors, so a swap is made beside the preview it changes; opening a row outlines its cells on
+  the cleaned image and the pattern. The chart (zoomable, one board at a time or all) comes after
+  the preview. Under ~66rem the rail moves below the preview (bead list and swaps side by side);
+  under 56rem it is one column (image and brand, preview, bead list, swaps, chart, settings) with
+  the save buttons in a bar at the bottom (`display: contents` on the column wrappers, `order`).
+- An image can be chosen, dropped anywhere on the page or pasted, also while Python still loads
+  (the run starts when it is ready). Before an image, the middle shows a drop zone.
+- Pegboard is a preset (don't split, 29, 52) or "Custom size…", which shows a number box; cell
+  labels are a segmented radio group (`radio()` / `setRadio()` in app.js). The bead list sorts by
+  clicking its Code or Count header (`aria-sort`); the saved sheet's list follows.
+- "Working…" floats at the top with a spinner; errors show at the bottom in red and go away after
+  a few seconds. Style: warm neutral surfaces, hairline borders, one teal accent (`--accent`).
 - `build.py` stamps the page's own files with a content hash (`style.css?v=...`) because GitHub
   Pages lets browsers reuse files for ten minutes.
 

@@ -155,7 +155,7 @@ def test_api_run():
     Image.fromarray(upscale(art, 5)).save(buf, "PNG")
     out = api.run(buf.getvalue(), "mard_291")
     assert (out["grid"]["nx"], out["grid"]["ny"]) == (24, 24)
-    assert out["legend"] and out["tiles"] and out["preview"][:4] == b"\x89PNG" and out["sheet"].startswith("<svg")
+    assert out["legend"] and out["tiles"] and out["preview"][:4] == b"\x89PNG" and out["cleaned"][:4] == b"\x89PNG" and out["sheet"].startswith("<svg")
     out = api.run(buf.getvalue(), "perler", cells_x=12, cells_y=12)
     assert out["grid"]["manual"] and out["grid"]["nx"] == 12
 

@@ -26,18 +26,38 @@ let custom = null;        // null = use the detected grid, else [columns, rows]
 let detected = null;      // [columns, rows] found by Python
 let lastResult = null;
 let swaps = {};           // {"rrggbb": bead ref} chosen in the color swap panel
-let swapOpen = false;
+let beadOrder = "code";   // bead list (and saved sheet) sorted by "code" or "count"
 let sortRef = {};        // {"rrggbb": bead ref} the rows are grouped under; moves only on "Reorder"
 let openRow = null;       // hex of the swap row whose picker is open
 let fileStem = "";        // uploaded file name without its extension
 let brandInfo = {};       // key -> {symbols: bool}
 
-// kind: "loading" (floating spinner banner), "error", or none
+// kind: "loading" (floating pill with a spinner at the top), "error" (red, at the bottom, goes
+// away by itself), or none
+let statusTimer = null;
 function setStatus(text, kind) {
   const s = $("status");
+  clearTimeout(statusTimer);
   s.textContent = text;
   s.className = kind || "";
   s.hidden = !text;
+  if (kind === "error") statusTimer = setTimeout(() => { s.hidden = true; }, 9000);
+}
+
+// The Python engine's state in the top bar: "loading", "ready" or "error".
+let engineState = "loading";
+function setEngine(state, detail) {
+  engineState = state;
+  $("engine").dataset.state = state;
+  $("engine-label").textContent = state === "ready" ? t("engine_ready")
+    : state === "error" ? t("engine_error") : t("loading_python");
+  if (detail) $("engine").title = detail;
+}
+
+// Radio groups (cell labels, bead list order) read and set like a select
+const radio = (name) => document.querySelector(`input[name=${name}]:checked`).value;
+function setRadio(name, value) {
+  for (const r of document.querySelectorAll(`input[name=${name}]`)) r.checked = r.value === value;
 }
 
 const blobUrl = (data, type) => {
@@ -66,10 +86,10 @@ async function refresh(quiet = false) {
       cy: custom ? custom[1] : 0,
       tol: parseFloat($("tol").value),
       board: parseInt($("board").value, 10) || 0,
-      order: $("order").value,
+      order: beadOrder,
       clean: $("clean").checked,
       mirror: $("mirror").checked,
-      labels: $("labels").value,
+      labels: radio("labels"),
       swaps: JSON.stringify(swaps),
       texts: JSON.stringify({   // wording of the saved sheet, which Python draws
         brand: brandLabel($("brand").value),
@@ -135,6 +155,13 @@ $("use-detected").addEventListener("click", () => {
   refresh();
 });
 
+// One line for the grid panel ("30 × 29, detected"), the full sentence under the preview.
+function gridShort(r) {
+  const g = r.grid;
+  const key = g.manual ? "gs_custom" : r.kind === "photo" ? "gs_photo" : r.kind === "pixels" ? "gs_pixels" : "gs_detected";
+  return t(key, { nx: g.detected[0], ny: g.detected[1], p: g.period.toFixed(1) });
+}
+
 function describeGrid(r) {
   const g = r.grid, [dx, dy] = g.detected;
   if (g.manual) return t("g_custom_used", { nx: g.nx, ny: g.ny });
@@ -177,7 +204,6 @@ function buildTiles(r, quiet = false) {
   r.tiles.forEach((tile, i) => {
     const fig = document.createElement("figure");
     fig.className = "tile";
-    fig.style.margin = "0 0 1.5rem";
     const cap = document.createElement("figcaption");
     cap.textContent = captions[i];
     const v = new Viewer(blobUrl(tile.svg, "image/svg+xml"), { onKey: (d) => go(active + d) });
@@ -224,16 +250,18 @@ function clearResult() {
   $("output").classList.remove("busy");
   $("tiles").replaceChildren();
   viewers = []; figures = []; captions = []; positions = []; active = 0;
-  for (const id of ["orig", "preview"]) $(id).removeAttribute("src");
+  for (const id of ["orig", "cleaned", "preview"]) $(id).removeAttribute("src");
   $("legend").tBodies[0].replaceChildren();
   $("swap-table").tBodies[0].replaceChildren();
   $("save-png").disabled = $("save-pdf").disabled = $("save-oxs").disabled = true;
-  $("savebar").hidden = true;
-  document.body.classList.remove("has-bar");
+  $("rail").hidden = true;
+  $("chart-panel").hidden = true;
   urls.forEach(URL.revokeObjectURL);
   urls = [];
   lastResult = null;
-  $("gridbox").hidden = true;
+  $("gridbox").disabled = true;
+  $("gridinfo").textContent = t("grid_empty");
+  $("use-detected").hidden = true;
   setCustomInputs("", "");
 }
 
@@ -245,21 +273,37 @@ function show(r, quiet = false) {
   detected = g.detected;
   if (firstTime && !custom) setCustomInputs(detected[0], detected[1]);
 
-  $("gridbox").hidden = false;
-  $("d-original").textContent = `${r.original[0]} × ${r.original[1]} px`;
-  $("d-current").textContent = t("cells_n", { nx: g.nx, ny: g.ny });
-  $("d-detected").textContent = `${detected[0]} × ${detected[1]}`;
-  $("use-detected").disabled = false;
-  $("cx").disabled = $("cy").disabled = false;
-  $("gridinfo").textContent = describeGrid(r);
+  $("gridbox").disabled = false;
+  $("use-detected").hidden = !custom;
+  $("gridinfo").textContent = gridShort(r);
+  // the full sentence only when it says more than the grid panel: a photo, 1:1 pixels, a crop
+  const plain = r.kind === "grid" && !g.manual && g.nx === g.detected[0] && g.ny === g.detected[1];
+  $("gridnote").textContent = plain ? "" : describeGrid(r);
+  $("gridnote").hidden = plain;
 
   $("orig").src = originalUrl;
   $("preview").src = blobUrl(r.preview, "image/png");
+  $("cleaned").src = blobUrl(r.cleaned, "image/png");
   $("cap-orig").textContent = t("cap_original", { w: r.original[0], h: r.original[1] });
-  $("cap-preview").textContent = t("cap_pattern", { nx: g.nx, ny: g.ny });
+  $("cap-cleaned").textContent = t("cap_cleaned", { nx: g.nx, ny: g.ny });
+  $("cap-preview").textContent = t("cap_pattern", { brand: brandLabel($("brand").value) });
   $("orig").alt = t("alt_original");
+  $("cleaned").alt = t("alt_cleaned");
   $("preview").alt = t("alt_preview");
-  $("summary").textContent = t("summary", { nx: g.nx, ny: g.ny, colors: r.legend.length, beads: r.total });
+  const stats = [["stat_cells", { nx: g.nx, ny: g.ny }], ["stat_colors", { n: r.legend.length }],
+    ["stat_beads", { n: r.total }]];
+  if (r.tiles.length > 1 && r.tiles[0].board) stats.push(["stat_boards", { n: r.tiles.length }]);
+  $("stats").replaceChildren(...stats.map(([key, v]) => {
+    const chip = document.createElement("span");
+    chip.className = "stat";
+    // the number in bold, the rest muted: "**637** beads"
+    const text = t(key, v), num = String(v.n ?? `${v.nx} × ${v.ny}`), at = text.indexOf(num);
+    const b = document.createElement("b");
+    b.textContent = num;
+    if (at < 0) chip.textContent = text;
+    else chip.append(text.slice(0, at), b, text.slice(at + num.length));
+    return chip;
+  }));
 
   buildTiles(r, quiet);
   $("pt-title").textContent = r.title;
@@ -272,7 +316,7 @@ function show(r, quiet = false) {
     const sw = document.createElement("span");
     sw.className = "swatch";
     sw.style.background = `rgb(${c.rgb.join(",")})`;
-    if ($("labels").value === "symbol") {
+    if (radio("labels") === "symbol") {
       sw.textContent = c.symbol;
       sw.style.color = textOn(c.rgb);
     }
@@ -288,9 +332,10 @@ function show(r, quiet = false) {
   renderSwap();
   preparePng();
   $("save-png").disabled = $("save-pdf").disabled = $("save-oxs").disabled = false;
-  $("savebar").hidden = false;
-  document.body.classList.add("has-bar");
+  $("empty").hidden = true;
   $("output").hidden = false;
+  $("rail").hidden = false;
+  $("chart-panel").hidden = false;
 }
 
 // ---- color swap ----
@@ -329,12 +374,11 @@ function applySwap(hex, ref, auto) {
   refresh(true);   // quiet: no dimming, and the chart keeps its zoom
 }
 
-// Outline the cells of the open row's color on the pattern preview.
+// Outline the cells of the open row's color on the cleaned image and the pattern preview.
 function highlight() {
-  const frame = $("frame-preview");
-  frame.querySelector(".marks")?.remove();
+  for (const id of ["frame-cleaned", "frame-preview"]) $(id).querySelector(".marks")?.remove();
   const r = lastResult;
-  const row = swapOpen && r && r.conversions.find((c) => hexOf(c.src) === openRow);
+  const row = r && r.conversions.find((c) => hexOf(c.src) === openRow);
   if (!row) return;
   const nx = r.grid.nx;
   const NS = "http://www.w3.org/2000/svg";
@@ -345,19 +389,17 @@ function highlight() {
   const path = document.createElementNS(NS, "path");
   path.setAttribute("d", row.cells.map((c) => `M${c % nx} ${Math.floor(c / nx)}h1v1h-1z`).join(""));
   svg.append(path);
-  frame.append(svg);
+  $("frame-preview").append(svg);
+  $("frame-cleaned").append(svg.cloneNode(true));
 }
 
 function renderSwap() {
   const r = lastResult;
-  $("swap").hidden = !swapOpen;
-  $("swap-toggle").setAttribute("aria-expanded", String(swapOpen));
-  $("swap-toggle").dataset.state = t(swapOpen ? "hide" : "show");
   $("swap-reset").disabled = Object.keys(swaps).length === 0;
   highlight();
   const body = $("swap-table").tBodies[0];
   body.replaceChildren();
-  if (!swapOpen || !r) return;
+  if (!r) return;
   const palRgb = Object.fromEntries(r.palette.map((p) => [p.ref, p.rgb]));
   // grouped by bead code, biggest color first in each group. Rows stay under the bead they were
   // automatically matched to, so swapping does not make them jump; "Reorder" regroups them.
@@ -423,7 +465,6 @@ function renderSwap() {
   }
 }
 
-$("swap-toggle").addEventListener("click", () => { swapOpen = !swapOpen; renderSwap(); });
 $("swap-reset").addEventListener("click", () => { swaps = {}; sortRef = {}; openRow = null; refresh(); });
 $("swap-reorder").addEventListener("click", () => {
   for (const row of lastResult.conversions) sortRef[hexOf(row.src)] = row.ref;
@@ -639,6 +680,8 @@ async function loadImage(blob, name) {
   fileStem = name.replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "-");
   if (originalUrl) URL.revokeObjectURL(originalUrl);
   originalUrl = URL.createObjectURL(blob);
+  showPicked(name);
+  $("empty").hidden = true;
   custom = null;
   lockRatio = null;
   detected = null;
@@ -649,9 +692,54 @@ async function loadImage(blob, name) {
   refresh();
 }
 
+// The picker in the sidebar shows the loaded file; "Choose image…" until there is one.
+let pickedName = "";
+function showPicked(name) {
+  pickedName = name;
+  const thumb = $("thumb");
+  thumb.hidden = !originalUrl;
+  if (originalUrl) thumb.src = originalUrl;
+  $("file-name").textContent = name || t("choose");
+  $("file-meta").textContent = name ? t("change_image") : t("drop_hint");
+}
+
 $("file").addEventListener("change", (e) => {
   const f = e.target.files[0];
   if (f) loadImage(f, f.name);
+});
+$("empty-choose").addEventListener("click", () => $("file").click());
+$("empty-sample").addEventListener("click", () => $("sample").click());
+
+// Drag an image anywhere onto the page, or paste one (Ctrl/⌘ + V).
+const isImage = (f) => f && f.type.startsWith("image/");
+let dragDepth = 0;
+const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes("Files");
+window.addEventListener("dragenter", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  $("dropcover").hidden = false;
+});
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener("dragleave", () => {
+  if (--dragDepth <= 0) { dragDepth = 0; $("dropcover").hidden = true; }
+});
+window.addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  dragDepth = 0;
+  $("dropcover").hidden = true;
+  const f = [...e.dataTransfer.files].find(isImage);
+  if (f) { $("file").value = ""; loadImage(f, f.name); }
+  else setStatus(t("err_not_image"), "error");
+});
+window.addEventListener("paste", (e) => {
+  if (e.target.closest?.("input, textarea")) return;
+  const f = [...(e.clipboardData?.files || [])].find(isImage);
+  if (!f) return;
+  e.preventDefault();
+  $("file").value = "";
+  loadImage(f, f.name && f.name !== "image.png" ? f.name : t("pasted_name"));
 });
 $("sample").addEventListener("click", async () => {
   try {
@@ -665,7 +753,7 @@ $("sample").addEventListener("click", async () => {
 });
 function applyBrandDefaults() {
   // brands with long codes (Perler's 80-15179) read better as symbols
-  $("labels").value = brandInfo[$("brand").value]?.symbols ? "symbol" : "code";
+  setRadio("labels", brandInfo[$("brand").value]?.symbols ? "symbol" : "code");
 }
 $("brand").addEventListener("change", () => {
   swaps = {};   // swaps name beads of the old brand
@@ -675,9 +763,31 @@ $("brand").addEventListener("change", () => {
   schedule();
 });
 $("mirror").addEventListener("change", schedule);
-$("labels").addEventListener("change", schedule);
+for (const r of document.querySelectorAll("input[name=labels]")) r.addEventListener("change", schedule);
+// Bead list: click the Code or Count header to sort (the saved sheet's list follows)
+function markSort() {
+  for (const b of document.querySelectorAll("button.sort")) {
+    b.closest("th").setAttribute("aria-sort", b.dataset.order === beadOrder
+      ? (beadOrder === "count" ? "descending" : "ascending") : "none");
+  }
+}
+for (const b of document.querySelectorAll("button.sort")) {
+  b.addEventListener("click", () => {
+    if (beadOrder === b.dataset.order) return;
+    beadOrder = b.dataset.order;
+    markSort();
+    refresh(true);
+  });
+}
+// Pegboard: a preset, or "Custom size…" which shows the number box
+$("board-preset").addEventListener("change", () => {
+  const v = $("board-preset").value;
+  $("board").hidden = v !== "custom";
+  if (v === "custom") { $("board").focus(); $("board").select(); }
+  else $("board").value = v;
+  schedule();
+});
 $("board").addEventListener("input", schedule);
-$("order").addEventListener("change", schedule);
 $("clean").addEventListener("change", () => {
   custom = null;   // the trimmed art changes, so a custom size no longer means the same thing
   lockRatio = null;
@@ -709,10 +819,9 @@ function changeLanguage(l) {
   setLang(l);
   markLanguage();
   relabelBrands();
-  const s = $("status");
-  if (!imageBytes && !s.hidden && !s.classList.contains("error")) {
-    setStatus($("brand").disabled ? t("loading_python") : t("choose_image"), $("brand").disabled ? "loading" : "");
-  }
+  setEngine(engineState);
+  showPicked(pickedName);
+  if (!imageBytes) $("gridinfo").textContent = t("grid_empty");
   if (imageBytes) refresh();   // redraw the captions, the legend and the saved sheet
 }
 
@@ -723,7 +832,7 @@ for (const b of document.querySelectorAll("#lang button")) {
 initLang();
 applyStatic();
 markLanguage();
-setStatus(t("loading_python"), "loading");
+setEngine("loading");
 (async () => {
   try {
     const brands = await call({ type: "brands" });
@@ -733,11 +842,11 @@ setStatus(t("loading_python"), "loading");
       sel.add(new Option(brandLabel(b.key), b.key));
     }
     sel.disabled = false;
-    $("file").disabled = $("sample").disabled = false;
     applyBrandDefaults();
-    setStatus(t("choose_image"));
+    setEngine("ready");
     if (imageBytes) refresh();
   } catch (err) {
+    setEngine("error", err.message);
     setStatus(t("err_start") + err.message, "error");
   }
 })();

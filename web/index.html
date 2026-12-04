@@ -3,176 +3,219 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pixel Art to Beads (PA2B)</title>
+<title>Pixel Art to Beads</title>
+<meta name="description" content="Turn pixel art into a bead or cross-stitch chart in your brand's colors. Runs in your browser; nothing is uploaded.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=805cba66">
+<link rel="stylesheet" href="style.css?v=3cedc551">
 </head>
 <body>
-<header>
-  <h1 data-i18n="title">Pixel Art to Beads (PA2B)</h1>
-  <nav id="lang" aria-label="Language" data-i18n-attr="aria-label:language">
-    <button type="button" data-lang="en" lang="en">English</button>
-    <span aria-hidden="true">|</span>
-    <button type="button" data-lang="zh" lang="zh-CN">简体中文</button>
+<header class="topbar">
+  <div class="brandmark">
+    <img src="favicon.png" width="32" height="32" alt="" class="logo">
+    <h1 data-i18n="title">Pixel Art to Beads</h1>
+    <small data-i18n="tagline">Bead and cross-stitch charts from pixel art</small>
+  </div>
+  <div class="engine" id="engine" data-state="loading" data-i18n-attr="title:engine_title">
+    <span class="dot" aria-hidden="true"></span><span id="engine-label" data-i18n="loading_python">Loading Python…</span>
+  </div>
+  <nav id="lang" class="seg mini" aria-label="Language" data-i18n-attr="aria-label:language">
+    <button type="button" data-lang="en" lang="en">EN</button>
+    <button type="button" data-lang="zh" lang="zh-CN">中文</button>
   </nav>
-  <p data-i18n="tagline">Upload pixel art and get a bead chart in your brand's colors. Runs in your browser; nothing is uploaded.</p>
-  <p class="noai"><strong data-i18n="noai_lead">No AI</strong><span data-i18n="noai_rest">: just ordinary image processing.</span></p>
 </header>
 
-<main>
-  <form id="controls" class="card" onsubmit="return false">
-    <label><span data-i18n="brand">Brand</span>
-      <select id="brand" disabled></select>
-    </label>
-
-    <label><span><span data-i18n="image">Pixel art image</span> <button type="button" id="sample" class="link" disabled data-i18n="sample">or try a sample</button></span>
-      <input type="file" id="file" accept="image/*" disabled>
-    </label>
-
-    <fieldset id="gridbox" hidden>
-      <legend data-i18n="grid">Pixel grid</legend>
-      <div class="gridrows">
-        <span class="k" data-i18n="g_original">Original</span><span class="v wide" id="d-original">–</span>
-        <span class="k" data-i18n="g_current">Current</span><span class="v wide" id="d-current">–</span>
-        <span class="k" data-i18n="g_detected">Detected</span>
-        <span class="v" id="d-detected">–</span>
-        <button type="button" id="use-detected" class="small" data-i18n="use_detected" disabled>Use detected</button>
-        <span class="k" data-i18n="g_custom">Custom</span>
-        <span class="v inputs">
-          <input type="number" id="cx" min="1" max="200" inputmode="numeric" aria-label="Custom columns" data-i18n-attr="aria-label:cols_aria" disabled>
-          <span aria-hidden="true">×</span>
-          <input type="number" id="cy" min="1" max="200" inputmode="numeric" aria-label="Custom rows" data-i18n-attr="aria-label:rows_aria" disabled>
+<div class="app">
+  <div class="sidebar">
+    <!-- image and brand: first on every screen -->
+    <section id="source" class="panel">
+      <h2 class="sec" data-i18n="sec_image">Image</h2>
+      <label class="imgpick" id="picker">
+        <input type="file" id="file" accept="image/*">
+        <img id="thumb" alt="" hidden>
+        <span class="picker-text">
+          <strong id="file-name" data-i18n="choose">Choose image…</strong>
+          <small id="file-meta" data-i18n="drop_hint">or drop / paste it anywhere</small>
         </span>
-        <button type="button" id="use-custom" class="small" data-i18n="use_custom" disabled>Use custom</button>
-      </div>
-      <label class="check lock"><input type="checkbox" id="lock" checked>
-        <span data-i18n="lock_ratio">Lock aspect ratio</span>
       </label>
-      <p id="gridinfo" class="note"></p>
-    </fieldset>
+      <button type="button" id="sample" class="link" data-i18n="sample">Try a sample</button>
 
-    <label><span data-i18n="board">Pegboard size (cells per side)</span>
-      <input type="number" id="board" min="4" max="200" inputmode="numeric" value="52">
-    </label>
+      <label class="field"><span data-i18n="brand">Brand</span>
+        <select id="brand" disabled></select>
+      </label>
+    </section>
 
-    <label><span><span data-i18n="merge">Merge similar colors</span>: <output id="tolout">6</output></span>
-      <input type="range" id="tol" min="0" max="20" step="1" value="6">
-    </label>
+    <form id="settings" class="panel" onsubmit="return false">
+      <h2 class="sec" data-i18n="sec_pattern">Pattern</h2>
+      <div class="field">
+        <span id="board-label" data-i18n="board">Pegboard</span>
+        <div class="row">
+          <select id="board-preset" aria-labelledby="board-label">
+            <option value="0" data-i18n="board_none">Don't split</option>
+            <option value="29">29 × 29</option>
+            <option value="52" selected>52 × 52</option>
+            <option value="custom" data-i18n="board_custom">Custom size…</option>
+          </select>
+          <input type="number" id="board" min="4" max="200" inputmode="numeric" value="52" hidden
+                 aria-label="Cells per side" data-i18n-attr="aria-label:board_aria">
+        </div>
+      </div>
+      <div class="field">
+        <span id="labels-label" data-i18n="labels">Cell labels</span>
+        <div class="seg" role="radiogroup" aria-labelledby="labels-label">
+          <label><input type="radio" name="labels" value="code" checked><span data-i18n="labels_code">Codes</span></label>
+          <label><input type="radio" name="labels" value="symbol"><span data-i18n="labels_symbol">Symbols</span></label>
+        </div>
+      </div>
 
-    <label class="check"><input type="checkbox" id="clean" checked>
-      <span data-i18n="trim">Trim borders and clear the white / transparent background</span>
-    </label>
+      <fieldset id="gridbox" disabled>
+        <legend class="sec" data-i18n="grid">Pixel grid</legend>
+        <p id="gridinfo" class="note" data-i18n="grid_empty">Found automatically once an image is loaded.</p>
+        <div class="row gridsize">
+          <input type="number" id="cx" min="1" max="200" inputmode="numeric" aria-label="Columns" data-i18n-attr="aria-label:cols_aria">
+          <span aria-hidden="true">×</span>
+          <input type="number" id="cy" min="1" max="200" inputmode="numeric" aria-label="Rows" data-i18n-attr="aria-label:rows_aria">
+          <button type="button" id="use-custom" data-i18n="use_custom" disabled>Apply</button>
+        </div>
+        <div class="row between">
+          <label class="check"><input type="checkbox" id="lock" checked><span data-i18n="lock_ratio">Keep proportions</span></label>
+          <button type="button" id="use-detected" class="link" data-i18n="use_detected" hidden>Reset to detected</button>
+        </div>
+      </fieldset>
 
-    <label class="check"><input type="checkbox" id="mirror">
-      <span data-i18n="mirror">Mirror the pattern (flip left to right)</span>
-    </label>
+      <h2 class="sec" data-i18n="sec_cleanup">Cleanup</h2>
+      <label class="field"><span class="row between"><span data-i18n="merge">Merge similar colors</span><output id="tolout">6</output></span>
+        <input type="range" id="tol" min="0" max="20" step="1" value="6">
+      </label>
+      <label class="check"><input type="checkbox" id="clean" checked>
+        <span data-i18n="trim">Trim borders and remove the background</span>
+      </label>
+      <label class="check"><input type="checkbox" id="mirror">
+        <span data-i18n="mirror">Mirror (flip left to right)</span>
+      </label>
+    </form>
+  </div>
 
-    <label><span data-i18n="labels">Cell labels</span>
-      <select id="labels">
-        <option value="code" data-i18n="labels_code">Bead codes (A1, B12...)</option>
-        <option value="symbol" data-i18n="labels_symbol">Symbols (? &gt; &lt; ~ ...)</option>
-      </select>
-    </label>
+  <div class="main">
+    <main id="work" aria-live="polite">
+      <section id="empty" class="dropzone">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="5"/><circle cx="18" cy="18" r="3"/><circle cx="30" cy="18" r="3"/><circle cx="18" cy="30" r="3"/><circle cx="30" cy="30" r="3"/></svg>
+        <h2 data-i18n="drop_title">Drop pixel art here</h2>
+        <p class="muted" data-i18n="drop_sub">or paste an image, or</p>
+        <div class="row center">
+          <button type="button" class="primary" id="empty-choose" data-i18n="choose">Choose image…</button>
+          <button type="button" id="empty-sample" data-i18n="sample">Try a sample</button>
+        </div>
+        <p class="fine"><span data-i18n="privacy">Runs entirely in your browser. Your image is never uploaded.</span>
+          <strong data-i18n="noai_lead">No AI</strong><span data-i18n="noai_rest">: just ordinary image processing.</span></p>
+      </section>
 
-    <label><span data-i18n="order">Bead list order</span>
-      <select id="order">
-        <option value="code" data-i18n="order_code">By code (brand order)</option>
-        <option value="count" data-i18n="order_count">By count (most first)</option>
-      </select>
-    </label>
+      <div id="output" hidden>
+        <div class="reshead">
+          <div id="stats" class="stats"></div>
+          <div id="savebar" role="group" aria-label="Save" data-i18n-attr="aria-label:save_aria">
+            <button type="button" id="save-png" class="primary" data-i18n="save_png" data-i18n-attr="title:png_hint" disabled>Save PNG</button>
+            <button type="button" id="save-pdf" data-i18n="save_pdf" data-i18n-attr="title:pdf_hint" disabled>Print / PDF</button>
+            <button type="button" id="save-oxs" data-i18n="save_oxs" data-i18n-attr="title:oxs_hint" disabled>.oxs</button>
+          </div>
+        </div>
 
-  </form>
-
-  <section id="result" aria-live="polite">
-    <p id="status" role="status" data-i18n="loading_python">Loading Python…</p>
-    <div id="output" hidden>
-      <section class="card">
-        <h2 data-i18n="preview_title">Preview</h2>
-        <div class="pair">
-          <figure>
-            <figcaption id="cap-orig">Original</figcaption>
-            <img id="orig" alt="Original image">
-          </figure>
-          <figure>
-            <figcaption id="cap-preview">Pattern</figcaption>
+        <section class="panel" id="preview-panel">
+          <div class="panel-head">
+            <h2 data-i18n="preview_title">Preview</h2>
+            <p id="gridnote" class="note"></p>
+          </div>
+          <div class="pair">
+            <figure>
+              <div class="frame"><img id="orig" alt="Original image"></div>
+              <figcaption id="cap-orig">Original</figcaption>
+            </figure>
+            <figure>
+              <div class="frame" id="frame-cleaned"><img id="cleaned" alt="Cleaned image"></div>
+              <figcaption id="cap-cleaned">Cleaned</figcaption>
+            </figure>
+          </div>
+          <figure class="big">
             <div class="frame" id="frame-preview"><img id="preview" alt="Pattern preview"></div>
+            <figcaption id="cap-preview">Pattern</figcaption>
           </figure>
-        </div>
-        <p id="summary" class="note"></p>
-      </section>
+        </section>
 
-      <section id="swap-wrap" class="card flush">
-        <button type="button" id="swap-toggle" class="bar" aria-expanded="false" aria-controls="swap" data-i18n="swap">(Optional) Color Swap</button>
-        <div id="swap" hidden>
-          <p class="note" data-i18n="swap_help">Each row is an image color and the bead it matched. Click a row to pick a different bead, e.g. to separate two similar shades. Colors merged by "Merge similar colors" show as one row; lower that slider to split them.</p>
-          <table id="swap-table">
-            <thead><tr><th data-i18n="swap_h_color">Image color</th><th data-i18n="swap_h_bead">Bead</th><th class="num" data-i18n="swap_h_cells">Cells</th></tr></thead>
-            <tbody></tbody>
-          </table>
-          <div class="swap-actions">
-            <button type="button" id="swap-reorder" class="small" data-i18n="swap_reorder" disabled>Reorder</button>
-            <button type="button" id="swap-reset" class="small" data-i18n="swap_reset" disabled>Reset all swaps</button>
-          </div>
-        </div>
-      </section>
 
-      <section class="card">
-        <div id="print-title"><strong id="pt-title"></strong><span id="pt-sub"></span></div>
-        <h2 id="chart-h2" data-i18n="chart">Chart</h2>
-        <div id="pager" class="pager" hidden>
-          <div class="seg" role="group" aria-label="Chart view" data-i18n-attr="aria-label:view_aria">
-            <button type="button" id="view-one" aria-pressed="true" data-i18n="view_one">One at a time</button>
-            <button type="button" id="view-all" aria-pressed="false" data-i18n="view_all">All</button>
-          </div>
-          <div class="nav" id="nav">
-            <button type="button" id="prev" aria-label="Previous part" data-i18n="prev" data-i18n-attr="aria-label:prev_aria">‹ Prev</button>
-            <span id="pos"></span>
-            <button type="button" id="next" aria-label="Next part" data-i18n="next" data-i18n-attr="aria-label:next_aria">Next ›</button>
-          </div>
-        </div>
-        <p class="note hint" data-i18n="hint">Zoom with + / −, Ctrl/⌘ + scroll, or pinch. Drag to pan. Double-click to zoom.</p>
-        <div id="tiles"></div>
-      </section>
+      </div>
+    </main>
 
-      <section class="card">
-        <h2 data-i18n="beads_needed">Beads needed</h2>
+    <aside id="rail" hidden>
+      <section class="panel" id="legend-panel">
+        <h2 class="sec" data-i18n="beads_needed">Bead list</h2>
         <table id="legend">
-          <thead><tr><th data-i18n="th_color">Color</th><th data-i18n="th_code">Code</th><th class="num" data-i18n="th_count">Count</th></tr></thead>
+          <thead><tr>
+            <th data-i18n="th_color">Color</th>
+            <th aria-sort="ascending"><button type="button" class="sort" data-order="code" data-i18n="th_code">Code</button></th>
+            <th class="num" aria-sort="none"><button type="button" class="sort" data-order="count" data-i18n="th_count">Count</button></th>
+          </tr></thead>
           <tbody></tbody>
           <tfoot><tr><td colspan="2" data-i18n="total">Total</td><td class="num" id="total"></td></tr></tfoot>
         </table>
       </section>
-    </div>
-  </section>
-</main>
 
+      <section id="swap-wrap" class="panel">
+        <h2 class="sec" data-i18n="swap">Adjust colors</h2>
+        <p class="note" data-i18n="swap_help">Each row is a color from the cleaned image and the bead it became. Click a row to see its cells on the preview and pick a different bead.</p>
+        <table id="swap-table">
+          <thead><tr><th data-i18n="swap_h_color">Image color</th><th data-i18n="swap_h_bead">Bead</th><th class="num" data-i18n="swap_h_cells">Cells</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="row">
+          <button type="button" id="swap-reorder" data-i18n="swap_reorder" disabled>Reorder</button>
+          <button type="button" id="swap-reset" data-i18n="swap_reset" disabled>Reset all swaps</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="panel chart" id="chart-panel" hidden>
+      <div id="print-title"><strong id="pt-title"></strong><span id="pt-sub"></span></div>
+      <div class="panel-head">
+        <h2 id="chart-h2" data-i18n="chart">Chart</h2>
+        <div id="pager" class="pager" hidden>
+          <div class="nav" id="nav">
+            <button type="button" id="prev" aria-label="Previous board" data-i18n-attr="aria-label:prev_aria">‹</button>
+            <span id="pos"></span>
+            <button type="button" id="next" aria-label="Next board" data-i18n-attr="aria-label:next_aria">›</button>
+          </div>
+          <div class="seg mini" role="group" aria-label="Chart view" data-i18n-attr="aria-label:view_aria">
+            <button type="button" id="view-one" aria-pressed="true" data-i18n="view_one">One</button>
+            <button type="button" id="view-all" aria-pressed="false" data-i18n="view_all">All</button>
+          </div>
+        </div>
+      </div>
+      <div id="tiles"></div>
+      <p class="note hint" data-i18n="hint">Pinch or Ctrl/⌘ + scroll to zoom, drag to pan, double-click to zoom in.</p>
+    </section>
+  </div>
+</div>
+
+<div id="dropcover" hidden><div data-i18n="drop_release">Drop to load the image</div></div>
+<p id="status" role="status" hidden></p>
 
 <dialog id="savedlg" aria-labelledby="dlg-title">
   <h2 id="dlg-title" data-i18n="dlg_title">Save images</h2>
   <p class="note" data-i18n="dlg_hint">Tick the images to save.</p>
-  <div class="dlg-tools">
-    <button type="button" id="dlg-all" class="small" data-i18n="dlg_all">Select all</button>
-    <button type="button" id="dlg-none" class="small" data-i18n="dlg_none">Select none</button>
+  <div class="row">
+    <button type="button" id="dlg-all" class="link" data-i18n="dlg_all">Select all</button>
+    <button type="button" id="dlg-none" class="link" data-i18n="dlg_none">Select none</button>
   </div>
   <div id="dlg-list"></div>
-  <div class="dlg-actions">
+  <div class="row end">
     <button type="button" id="dlg-cancel" data-i18n="dlg_cancel">Cancel</button>
     <button type="button" id="dlg-save" class="primary" disabled>Save</button>
   </div>
 </dialog>
 
-<div id="savebar" role="group" aria-labelledby="save-as" hidden>
-  <span id="save-as" data-i18n="save_as">Save as:</span>
-  <button type="button" id="save-png" class="primary" data-i18n-attr="title:png_hint" disabled>PNG</button>
-  <button type="button" id="save-pdf" class="primary" data-i18n-attr="title:pdf_hint" disabled>PDF</button>
-  <button type="button" id="save-oxs" class="primary" data-i18n-attr="title:oxs_hint" disabled>OXS</button>
-</div>
-
-<script src="i18n.js?v=811d8f9e"></script>
+<script src="i18n.js?v=56038385"></script>
 <script src="viewer.js?v=9ed88d4a"></script>
-<script src="app.js?v=4bdf5a73"></script>
+<script src="app.js?v=ed33226b"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7de85e9b3dcb4acba542c2c6c7b4bd82"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

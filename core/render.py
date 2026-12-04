@@ -184,9 +184,16 @@ def full_board_box(box, shape, board):
     return (x0, y0, x0 + board, y0 + board)
 
 
-def render_preview(pattern, scale=12):
-    """Small unlabeled overview of the whole pattern, as PNG bytes."""
-    img = Image.fromarray(pattern.rgb_image())
+def render_preview(pattern, scale=12, cleaned=False):
+    """Small unlabeled overview of the whole pattern, as PNG bytes; empty cells transparent.
+
+    cleaned=True draws the image colors the cells were sampled as (the cleaned-up pixel art,
+    before matching to beads) instead of the beads."""
+    solid = pattern.cells >= 0
+    rgba = np.zeros(pattern.cells.shape + (4,), np.uint8)
+    rgba[..., :3] = pattern.source if cleaned else pattern.rgb_image()
+    rgba[..., 3] = np.where(solid, 255, 0)
+    img = Image.fromarray(rgba, "RGBA")
     img = img.resize((img.width * scale, img.height * scale), Image.NEAREST)
     b = io.BytesIO()
     img.save(b, "PNG")
