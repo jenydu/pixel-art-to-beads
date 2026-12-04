@@ -113,15 +113,6 @@ def test_legend_in_brand_order():
     assert refs == sorted(refs, key=lambda r: (r[0], int(r[1:])))
 
 
-def test_tiles_cover_pattern_evenly():
-    boxes = tile_boxes((32, 61), tile=(32, 40))
-    assert len(boxes) == 2  # 61 columns -> 2 tiles of ~30
-    covered = np.zeros((32, 61), int)
-    for x0, y0, x1, y1 in boxes:
-        covered[y0:y1, x0:x1] += 1
-    assert (covered == 1).all()
-
-
 def test_render_chart_is_vector_svg():
     pal = load_palette("mard_291")
     a = np.zeros((2, 3, 4), np.uint8)
@@ -426,3 +417,17 @@ def test_no_board_is_a_single_chart():
     Image.fromarray(np.random.default_rng(0).integers(0, 255, (46, 37, 3), np.uint8)).save(buf, "PNG")
     out = api.run(buf.getvalue(), "mard_221", board=0, clean_edges=False)
     assert len(out["tiles"]) == 1 and "board" not in out["tiles"][0]
+
+
+def test_clear_background_removes_flat_colored_backdrop():
+    a = np.zeros((10, 10, 4), np.uint8)
+    a[...] = [170, 166, 214, 255]                  # light purple backdrop
+    a[3:7, 3:7] = [140, 100, 40, 255]
+    a[4, 4] = [170, 166, 214, 255]                 # same purple, enclosed by the art
+    out = clear_background(a)
+    assert out[0, 0, 3] == 0 and out[4, 4, 3] == 255 and out[5, 5, 3] == 255
+    busy = a.copy()
+    busy[0, ::2] = [10, 200, 10, 255]              # border has no single dominant color
+    busy[:, 0] = busy[:, -1] = busy[-1] = [10, 200, 10, 255]
+    busy[0, 1::2] = [200, 10, 10, 255]
+    assert clear_background(busy)[0, 1, 3] == 255

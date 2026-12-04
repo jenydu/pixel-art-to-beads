@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const worker = new Worker("worker.js?v=6609dd4e");
+const worker = new Worker("worker.js?v=0d0b4332");
 
 let nextId = 1;
 const pending = new Map();
@@ -194,14 +194,12 @@ function buildTiles(r, quiet = false) {
   figures = [];
   const n = r.tiles.length;
   positions = r.tiles.map((tile, i) =>
-    n < 2 ? "" : tile.board ? t("pos_board", { i: i + 1, n }) : t("pos_part", { i: i + 1, n }));
+    n < 2 ? "" : t("pos_board", { i: i + 1, n }));
   captions = r.tiles.map((tile, i) => {
     if (n < 2) return "";   // nothing to number
     const [x0, y0, x1, y1] = tile.box;
     const range = { c0: x0 + 1, c1: x1, r0: y0 + 1, r1: y1 };
-    return tile.board
-      ? t("cap_board", { i: i + 1, n, r: tile.board[0], c: tile.board[1], ...range })
-      : t("cap_part", { i: i + 1, n, ...range });
+    return t("cap_board", { i: i + 1, n, r: tile.board[0], c: tile.board[1], ...range });
   });
   r.tiles.forEach((tile, i) => {
     const fig = document.createElement("figure");
@@ -553,7 +551,7 @@ function saveItems(r) {
     key: "t" + i,
     svg: captioned(tile.svg, captions[i]),
     label: positions[i],
-    file: tile.board ? `board_${tile.board[0]}-${tile.board[1]}` : `part_${i + 1}`,
+    file: `board_${tile.board[0]}-${tile.board[1]}`,
   }));
   items.push({ key: "sheet", svg: r.sheet, label: t("dlg_sheet"), file: "sheet" });
   return items;

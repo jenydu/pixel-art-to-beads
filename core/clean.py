@@ -166,15 +166,37 @@ def trim_border(rgba):
     return rgba[y0:y1, x0:x1], (x0, y0, x1, y1)
 
 
-def clear_background(rgba, min_lightness=92.0, max_chroma=8.0):
-    """Empty the transparent or near-white cells that connect to the outside.
+def _border_color_mask(rgba, lab, tol, min_share):
+    """Cells within `tol` (Lab distance) of the color that covers most of the image border.
 
-    White inside an outline (a face, a highlight) stays: a 4-neighbour flood fill from the
-    edge cannot reach it."""
+    A flat colored backdrop (light purple, sky blue) is as much a background as white is. Needs
+    the one color to fill at least `min_share` of the border, so art that touches the edge in
+    several places (or a photo) is left alone."""
+    solid = rgba[..., 3] >= ALPHA_CUTOFF
+    edge = np.zeros(solid.shape, bool)
+    edge[0], edge[-1], edge[:, 0], edge[:, -1] = True, True, True, True
+    edge &= solid
+    if not edge.any():
+        return np.zeros(solid.shape, bool)
+    colors, counts = np.unique(rgba[edge][:, :3], axis=0, return_counts=True)
+    if counts.max() < min_share * edge.sum():
+        return np.zeros(solid.shape, bool)
+    seed = rgb_to_lab(colors[counts.argmax()][None, None, :])[0, 0]
+    return np.sqrt(((lab - seed) ** 2).sum(axis=-1)) <= tol
+
+
+def clear_background(rgba, min_lightness=92.0, max_chroma=8.0, backdrop_tol=8.0,
+                     backdrop_share=0.5):
+    """Empty the transparent, near-white or flat-backdrop cells that connect to the outside.
+
+    The backdrop is the color most of the border shares (see _border_color_mask). White inside
+    an outline (a face, a highlight) stays: a 4-neighbour flood fill from the edge cannot
+    reach it."""
     rgba = np.asarray(rgba).copy()
     lab = rgb_to_lab(rgba[..., :3])
     chroma = np.hypot(lab[..., 1], lab[..., 2])
     bg = (rgba[..., 3] < ALPHA_CUTOFF) | ((lab[..., 0] >= min_lightness) & (chroma <= max_chroma))
+    bg |= _border_color_mask(rgba, lab, backdrop_tol, backdrop_share)
     ny, nx = bg.shape
     reach = np.zeros_like(bg)
     stack = [(y, x) for y in range(ny) for x in (0, nx - 1)] + \

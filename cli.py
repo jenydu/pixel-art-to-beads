@@ -48,7 +48,7 @@ def main(argv=None):
         title = f"{pattern.palette.label}: {len(legend)} colors"
         (a.out / "pattern.oxs").write_text(render_oxs(pattern, title), encoding="utf-8")
         (a.out / "sheet.svg").write_text(
-            render_sheet(pattern, legend, title, board), encoding="utf-8")
+            render_sheet(pattern, legend, title), encoding="utf-8")
         for n, box in enumerate(tile_boxes(pattern.shape, board=board), 1):
             full = full_board_box(box, pattern.shape, board) if board else box
             (a.out / f"chart_{n}.svg").write_text(

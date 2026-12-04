@@ -39,7 +39,7 @@ self.onmessage = async (e) => {
       result = toJs(api.brands());
     } else if (type === "run") {
       const { data, brand, cx, cy, tol, board, order, clean, labels, swaps, texts, mirror, boardH } = e.data;
-      result = toJs(api.run(data, brand, cx, cy, tol, board, order, clean, labels, swaps, texts, mirror, undefined, boardH));
+      result = toJs(api.run(data, brand, cx, cy, tol, board, order, clean, labels, swaps, texts, mirror, boardH));
     }
     self.postMessage({ id, result });
   } catch (err) {

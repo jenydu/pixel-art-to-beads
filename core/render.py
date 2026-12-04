@@ -13,7 +13,6 @@ FONT = ("system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
 GRID_MINOR = "#bdbdbd"    # every cell
 GRID_FIVE = "#707070"     # every 5 cells (dashed)
 GRID_TEN = "#111111"      # every 10 cells
-BOARD_LINE = "#d62839"
 INK = "#191919"
 MUTED = "#6e6e6e"
 
@@ -52,7 +51,7 @@ def _lines(xs, y0, y1, vertical=True):
     return "".join(f"M{_num(y0)} {_num(x)}H{_num(y1)}" for x in xs)
 
 
-def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, labels="code"):
+def _chart_elements(pattern, x0, y0, x1, y1, cell, major, labels="code"):
     """SVG elements for cells [y0:y1, x0:x1] in a (width, height) box with a numbered margin."""
     ny, nx = pattern.shape
     x1 = nx if x1 is None else x1
@@ -97,7 +96,7 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
                                  f'{size}>{escape(label)}</text>')
 
     def number(pos, local):
-        return local if local_numbers else pos + local
+        return pos + local
 
     ten = major * 2
 
@@ -119,13 +118,6 @@ def _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board, 
     ink = "".join(f'<g fill="{c}">{"".join(t)}</g>' for c, t in texts.items() if t)
     out.append(f'<g font-family="{FONT}" font-size="{_num(fs)}" text-anchor="middle" '
                f'dominant-baseline="central">{ink}</g>')
-    if board:
-        bw, bh = _board_size(board)
-        bx = [m + i * cell for i in range(w + 1) if (x0 + i) % bw == 0 and 0 < x0 + i < nx]
-        by = [m + j * cell for j in range(h + 1) if (y0 + j) % bh == 0 and 0 < y0 + j < ny]
-        d = _lines(bx, box[2], box[3]) + _lines(by, box[0], box[1], vertical=False)
-        if d:
-            out.append(f'<path d="{d}" stroke="{BOARD_LINE}" stroke-width="3" fill="none"/>')
     labels = []
     def bold(n):   # every 10th number is bold
         return ' font-weight="bold"' if n % ten == 0 else ""
@@ -147,15 +139,11 @@ def _svg(width, height, body, scale=1.0):
             f'<rect width="100%" height="100%" fill="#fff"/>{body}</svg>')
 
 
-def render_chart(pattern, x0=0, y0=0, x1=None, y1=None, cell=40, major=5,
-                 local_numbers=False, board=None, labels="code"):
+def render_chart(pattern, x0=0, y0=0, x1=None, y1=None, cell=40, major=5, labels="code"):
     """SVG text of cells [y0:y1, x0:x1], every row and column numbered.
 
-    local_numbers: number from 1 at the top-left of this crop (a pegboard tile), otherwise
-    numbers are positions in the whole pattern. board: red lines between boards of that
-    many cells (whole-pattern coordinates). labels: "code" or "symbol" inside each cell."""
-    w, h, body = _chart_elements(pattern, x0, y0, x1, y1, cell, major, local_numbers, board,
-                                 labels)
+    Numbers are positions in the whole pattern. labels: "code" or "symbol" inside each cell."""
+    w, h, body = _chart_elements(pattern, x0, y0, x1, y1, cell, major, labels)
     return _svg(w, h, body)
 
 
@@ -166,21 +154,16 @@ def _board_size(board):
     return int(board), int(board)
 
 
-def tile_boxes(shape, tile=(32, 40), board=None):
-    """(x0, y0, x1, y1) crops covering (ny, nx).
-
-    With board: pegboard-sized rectangles (board is an int or (width, height)) from the top-left (edge ones are clipped to the pattern;
-    the page draws them as full boards).
-    Otherwise evenly sized pieces of at most tile=(cols, rows)."""
+def tile_boxes(shape, board=None):
+    """(x0, y0, x1, y1) crops covering (ny, nx): the whole pattern, or with board (an int or
+    (width, height)) pegboard-sized rectangles from the top-left. Edge ones are clipped to the
+    pattern; the page draws them as full boards."""
     ny, nx = shape
-    if board:
-        bw, bh = _board_size(board)
-        return [(x, y, min(x + bw, nx), min(y + bh, ny))
-                for y in range(0, ny, bh) for x in range(0, nx, bw)]
-    cols, rows = -(-nx // tile[0]), -(-ny // tile[1])
-    xs = [round(i * nx / cols) for i in range(cols + 1)]
-    ys = [round(i * ny / rows) for i in range(rows + 1)]
-    return [(xs[i], ys[j], xs[i + 1], ys[j + 1]) for j in range(rows) for i in range(cols)]
+    if not board:
+        return [(0, 0, nx, ny)]
+    bw, bh = _board_size(board)
+    return [(x, y, min(x + bw, nx), min(y + bh, ny))
+            for y in range(0, ny, bh) for x in range(0, nx, bw)]
 
 
 def full_board_box(box, shape, board):
@@ -210,12 +193,11 @@ def render_preview(pattern, scale=12, cleaned=False):
     return b.getvalue()
 
 
-def render_sheet(pattern, legend, title, board=None, cell=40, labels="code", subtitle=None):
+def render_sheet(pattern, legend, title, cell=40, labels="code", subtitle=None):
     """Printable sheet as SVG: title, whole chart, bead counts.
 
     title / subtitle are the finished texts (the page supplies them in the chosen language)."""
-    # no board edge lines on the full sheet: the boards are in the separate charts
-    cw, ch, chart = _chart_elements(pattern, 0, 0, None, None, cell, 5, False, None, labels)
+    cw, ch, chart = _chart_elements(pattern, 0, 0, None, None, cell, 5, labels)
     pad = 36
     width = max(cw, 900) + 2 * pad
     symbols = labels == "symbol"

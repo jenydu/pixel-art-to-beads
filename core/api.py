@@ -51,15 +51,13 @@ def _cells(prep, cells_x, cells_y, tolerance, clean_edges):
 
 def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         order="code", clean_edges=True, labels="code", swaps="{}", texts="{}",
-        mirror=False, natural=None, board_h=0):
+        mirror=False, board_h=0):
     """Image bytes -> everything the page shows.
 
     cells_x / cells_y > 0 replaces the detected grid (relative to the trimmed art).
     board > 0 splits the chart into pegboards of board (wide) x board_h (tall) cells;
     board_h = 0 means square.
-    order: "code" or "count" for the bead list. Returns plain dict/list/str/bytes.
-    natural: ignored (kept so an old cached page can still call this); matching now protects
-    skin tones by itself (palette.match_distance)."""
+    order: "code" or "count" for the bead list. Returns plain dict/list/str/bytes."""
     data = data.to_py().tobytes() if hasattr(data, "to_py") else bytes(data)
     prep = _prepare(data, bool(clean_edges))
     if brand not in BRANDS:
@@ -80,8 +78,7 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
     title = words["title"].format(brand=words["brand"], colors=len(legend), beads=total)
     subtitle = words["subtitle"].format(cols=nx, rows=ny)
     tiles = []
-    # no board: one chart of the whole pattern (the page zooms and pans it)
-    for box in tile_boxes(pattern.shape, tile=(nx, ny), board=board):
+    for box in tile_boxes(pattern.shape, board=board):
         # a pegboard at the edge is still drawn as a whole board, the rest left empty
         full = full_board_box(box, pattern.shape, board) if board else box
         tile = {"box": list(box),
@@ -103,7 +100,7 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
         "total": total,
         "preview": render_preview(pattern, scale=max(1, min(16, 640 // max(nx, ny)))),
         "cleaned": render_preview(pattern, scale=max(1, min(16, 384 // max(nx, ny))), cleaned=True),
-        "sheet": render_sheet(pattern, legend, title, board=board, labels=labels,
+        "sheet": render_sheet(pattern, legend, title, labels=labels,
                               subtitle=subtitle),
         "conversions": pattern.conversions(),
         "palette": [{"ref": r, "rgb": c.tolist()} for r, c in zip(palette.refs, palette.rgb)],
