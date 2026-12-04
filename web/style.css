@@ -67,10 +67,11 @@ a { color: var(--accent); }
 }
 .sidebar { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 4.1rem;
   max-height: calc(100vh - 5.1rem); overflow-y: auto; scrollbar-width: thin; }
-.main { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); grid-template-areas: "work rail" "chart rail";
-  grid-template-rows: auto 1fr; gap: 1rem; align-items: start; min-width: 0; }
-.main:has(#rail[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "work" "chart"; }
-#work { grid-area: work; } #rail { grid-area: rail; } #chart-panel { grid-area: chart; min-width: 0; }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail); grid-template-areas: "center rail";
+  gap: 1rem; align-items: start; min-width: 0; }
+.main:has(#rail[hidden]) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center"; }
+#center { grid-area: center; min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
+#rail { grid-area: rail; } #chart-panel { grid-area: chart; min-width: 0; }
 #work { min-width: 0; display: flex; flex-direction: column; gap: 1rem; }
 #output { display: flex; flex-direction: column; gap: 1rem; }
 #rail { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 4.1rem;
@@ -168,6 +169,9 @@ fieldset:disabled .gridsize, fieldset:disabled label.check { opacity: .5; }
 
 /* ---------- results header ---------- */
 .reshead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+/* stays in view while scrolling down to the chart; hidden until there is a result */
+#center .reshead { position: sticky; top: 3.9rem; z-index: 10; background: var(--bg); padding: .5rem 0; margin: -.5rem 0; }
+.main:has(#output[hidden]) .reshead { display: none; }
 .stats { display: flex; flex-wrap: wrap; gap: .4rem; }
 .stat { display: inline-flex; align-items: baseline; gap: .3rem; padding: .25rem .65rem; font-size: .84rem;
   color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
@@ -286,7 +290,10 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
 }
 @media (max-width: 66rem) {
   /* one column right of the settings: preview, then bead list + swaps side by side, then chart */
-  .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "work" "rail" "chart"; grid-template-rows: none; }
+  .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "work" "rail" "chart"; grid-template-rows: none; }
+  #center { display: contents; }
+  #work { grid-area: work; }
+  #center .reshead { grid-area: bar; position: static; background: none; padding: 0; margin: 0; }
   #rail { position: static; max-height: none; overflow: visible; display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
@@ -295,7 +302,8 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
   .app { grid-template-columns: minmax(0, 1fr); padding: .75rem .75rem 5.5rem; gap: .75rem; }
   .sidebar, .main { display: contents; }
   #source { order: 1; } #work { order: 2; } #rail { order: 3; } #chart-panel { order: 4; } #settings { order: 5; }
-  #work, #rail, #chart-panel { grid-area: auto; }
+  #work, #rail, #chart-panel, #center .reshead { grid-area: auto; }
+  #center .reshead { order: 2; }
   #rail { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .brandmark small { display: none; }
   .dropzone { min-height: 18rem; }

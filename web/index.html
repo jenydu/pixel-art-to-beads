@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=ef90913a">
+<link rel="stylesheet" href="style.css?v=8678f42e">
 </head>
 <body>
 <header class="topbar">
@@ -103,6 +103,15 @@
   </div>
 
   <div class="main">
+  <div id="center">
+      <div class="reshead">
+        <div id="stats" class="stats"></div>
+        <div id="savebar" role="group" aria-label="Save" data-i18n-attr="aria-label:save_aria">
+          <button type="button" id="save-png" class="primary" data-i18n="save_png" data-i18n-attr="title:png_hint" disabled>Save PNG</button>
+          <button type="button" id="save-pdf" data-i18n="save_pdf" data-i18n-attr="title:pdf_hint" disabled>Print / PDF</button>
+          <button type="button" id="save-oxs" data-i18n="save_oxs" data-i18n-attr="title:oxs_hint" disabled>Save .oxs</button>
+        </div>
+      </div>
     <main id="work" aria-live="polite">
       <section id="empty" class="dropzone">
         <h2 data-i18n="drop_title">Drop pixel art here</h2>
@@ -117,15 +126,6 @@
       </section>
 
       <div id="output" hidden>
-        <div class="reshead">
-          <div id="stats" class="stats"></div>
-          <div id="savebar" role="group" aria-label="Save" data-i18n-attr="aria-label:save_aria">
-            <button type="button" id="save-png" class="primary" data-i18n="save_png" data-i18n-attr="title:png_hint" disabled>Save PNG</button>
-            <button type="button" id="save-pdf" data-i18n="save_pdf" data-i18n-attr="title:pdf_hint" disabled>Print / PDF</button>
-            <button type="button" id="save-oxs" data-i18n="save_oxs" data-i18n-attr="title:oxs_hint" disabled>Save .oxs</button>
-          </div>
-        </div>
-
         <section class="panel" id="preview-panel">
           <div class="panel-head">
             <h2 data-i18n="preview_title">Preview</h2>
@@ -150,6 +150,27 @@
 
       </div>
     </main>
+
+    <section class="panel chart" id="chart-panel" hidden>
+      <div id="print-title"><strong id="pt-title"></strong><span id="pt-sub"></span></div>
+      <div class="panel-head">
+        <h2 id="chart-h2" data-i18n="chart">Chart</h2>
+        <div id="pager" class="pager" hidden>
+          <div class="nav" id="nav">
+            <button type="button" id="prev" aria-label="Previous board" data-i18n-attr="aria-label:prev_aria">‹</button>
+            <span id="pos"></span>
+            <button type="button" id="next" aria-label="Next board" data-i18n-attr="aria-label:next_aria">›</button>
+          </div>
+          <div class="seg mini" role="group" aria-label="Chart view" data-i18n-attr="aria-label:view_aria">
+            <button type="button" id="view-one" aria-pressed="true" data-i18n="view_one">One</button>
+            <button type="button" id="view-all" aria-pressed="false" data-i18n="view_all">All</button>
+          </div>
+        </div>
+      </div>
+      <div id="tiles"></div>
+      <p class="note hint" data-i18n="hint">Pinch or Ctrl/⌘ + scroll to zoom, drag to pan, double-click to zoom in.</p>
+    </section>
+  </div>
 
     <aside id="rail" hidden>
       <section id="swap-wrap" class="panel">
@@ -178,26 +199,6 @@
         </table>
       </section>
     </aside>
-
-    <section class="panel chart" id="chart-panel" hidden>
-      <div id="print-title"><strong id="pt-title"></strong><span id="pt-sub"></span></div>
-      <div class="panel-head">
-        <h2 id="chart-h2" data-i18n="chart">Chart</h2>
-        <div id="pager" class="pager" hidden>
-          <div class="nav" id="nav">
-            <button type="button" id="prev" aria-label="Previous board" data-i18n-attr="aria-label:prev_aria">‹</button>
-            <span id="pos"></span>
-            <button type="button" id="next" aria-label="Next board" data-i18n-attr="aria-label:next_aria">›</button>
-          </div>
-          <div class="seg mini" role="group" aria-label="Chart view" data-i18n-attr="aria-label:view_aria">
-            <button type="button" id="view-one" aria-pressed="true" data-i18n="view_one">One</button>
-            <button type="button" id="view-all" aria-pressed="false" data-i18n="view_all">All</button>
-          </div>
-        </div>
-      </div>
-      <div id="tiles"></div>
-      <p class="note hint" data-i18n="hint">Pinch or Ctrl/⌘ + scroll to zoom, drag to pan, double-click to zoom in.</p>
-    </section>
   </div>
 </div>
 
