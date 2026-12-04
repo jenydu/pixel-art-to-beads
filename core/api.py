@@ -80,7 +80,8 @@ def run(data, brand="mard_291", cells_x=0, cells_y=0, tolerance=6.0, board=0,
     title = words["title"].format(brand=words["brand"], colors=len(legend), beads=total)
     subtitle = words["subtitle"].format(cols=nx, rows=ny)
     tiles = []
-    for box in tile_boxes(pattern.shape, board=board):
+    # no board: one chart of the whole pattern (the page zooms and pans it)
+    for box in tile_boxes(pattern.shape, tile=(nx, ny), board=board):
         # a pegboard at the edge is still drawn as a whole board, the rest left empty
         full = full_board_box(box, pattern.shape, board) if board else box
         tile = {"box": list(box),

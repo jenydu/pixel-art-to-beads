@@ -418,3 +418,11 @@ def test_oxs_export_is_one_full_pattern():
     assert len(stitches) == out["total"]
     assert {s.get("palindex") for s in stitches} <= {p.get("index") for p in palette}
     assert max(int(s.get("x")) for s in stitches) < 70 and max(int(s.get("y")) for s in stitches) < 20
+
+
+def test_no_board_is_a_single_chart():
+    from core import api
+    buf = io.BytesIO()
+    Image.fromarray(np.random.default_rng(0).integers(0, 255, (46, 37, 3), np.uint8)).save(buf, "PNG")
+    out = api.run(buf.getvalue(), "mard_221", board=0, clean_edges=False)
+    assert len(out["tiles"]) == 1 and "board" not in out["tiles"][0]
