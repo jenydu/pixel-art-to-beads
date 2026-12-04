@@ -170,7 +170,10 @@ fieldset:disabled .gridsize, fieldset:disabled label.check { opacity: .5; }
 /* ---------- results header ---------- */
 .reshead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 /* stays in view while scrolling down to the chart; hidden until there is a result */
-#center .reshead { position: sticky; top: 3.9rem; z-index: 10; background: var(--bg); padding: .5rem 0; margin: -.5rem 0; }
+#center .reshead { position: sticky; top: 3.9rem; z-index: 10; padding: .5rem .75rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  /* a soft shadow below, and the page color above so nothing peeks through the gap under the top bar */
+  box-shadow: 0 2px 8px rgb(0 0 0 / .08), 0 -.6rem 0 var(--bg); }
 .main:has(#output[hidden]) .reshead { display: none; }
 .stats { display: flex; flex-wrap: wrap; gap: .4rem; }
 .stat { display: inline-flex; align-items: baseline; gap: .3rem; padding: .25rem .65rem; font-size: .84rem;
@@ -293,7 +296,7 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
   .main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "bar" "work" "rail" "chart"; grid-template-rows: none; }
   #center { display: contents; }
   #work { grid-area: work; }
-  #center .reshead { grid-area: bar; position: static; background: none; padding: 0; margin: 0; }
+  #center .reshead { grid-area: bar; position: static; background: none; border: 0; box-shadow: none; padding: 0; margin: 0; }
   #rail { position: static; max-height: none; overflow: visible; display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
