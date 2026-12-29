@@ -150,6 +150,9 @@ into boards numbered from 1, with red board lines on the full sheet.
   the save buttons in a bar at the bottom (`display: contents` on the column wrappers, `order`).
 - An image can be chosen, dropped anywhere on the page or pasted, also while Python still loads
   (the run starts when it is ready). Before an image, the middle shows a drop zone.
+- The crop button beside the "Image" heading opens a dialog to cut away titles, captions and the
+  like before grid detection. The upload is kept (`sourceBlob`), so the crop can be changed or
+  undone; the cropped part goes to Python as a PNG, as if it had been uploaded.
 - Pegboard is a preset (don't split, 29, 52) or "Custom size…", which shows a number box; cell
   labels are a segmented radio group (`radio()` / `setRadio()` in app.js). The bead list sorts by
   clicking its Code or Count header (`aria-sort`); the saved sheet's list follows.

@@ -133,6 +133,11 @@ fieldset:disabled .gridsize, fieldset:disabled label.check { opacity: .5; }
 .seg.mini > button, .seg.mini > label { min-height: 26px; padding: .1rem .6rem; font-size: .8rem; }
 
 /* image picker */
+.sec-head { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin-bottom: .4rem; }
+.sec-head .sec { margin: 0; }
+button.icon { display: inline-grid; place-items: center; width: 30px; min-height: 30px; padding: 0; color: var(--muted); }
+button.icon:hover:not(:disabled) { color: var(--ink); }
+button.icon.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .imgpick { display: flex; align-items: center; gap: .7rem; padding: .65rem .75rem; margin-bottom: .45rem;
   border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--sunken); cursor: pointer;
   transition: border-color .12s, background .12s; }
@@ -285,6 +290,32 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
 .dlg-item input { position: absolute; top: .55rem; left: .55rem; width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--accent); }
 .dlg-item img { width: 100%; height: 7rem; object-fit: contain; background: #fff; border-radius: 5px; }
 
+/* ---------- crop dialog ---------- */
+#cropdlg { width: min(44rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100vh - 1.5rem); padding: 1.25rem;
+  border: 1px solid var(--line); border-radius: 14px; color: var(--ink); box-shadow: var(--shadow); }
+#cropdlg::backdrop { background: rgba(31, 29, 26, .35); }
+#cropdlg[open] { display: flex; flex-direction: column; gap: .6rem; }
+#cropdlg h2 { font-size: 1.05rem; }
+/* the padding leaves room for the handles at the image's edges */
+.crop-area { flex: none; padding: 12px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+/* app.js sets the width and aspect ratio, and the box (--l --t --w --h, in % of the image) */
+#crop-stage { position: relative; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+#crop-img { display: block; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none;
+  background: repeating-conic-gradient(#f3f0eb 0% 25%, #fff 0% 50%) 0 0 / 12px 12px; }
+.crop-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.crop-shade, #crop-box { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); }
+.crop-shade { box-shadow: 0 0 0 9999px rgba(31, 29, 26, .55); }
+#crop-box { cursor: move; outline: 2px solid var(--accent); outline-offset: 0; }
+#crop-box:focus-visible { outline-width: 3px; }
+#crop-box i { position: absolute; width: 24px; height: 24px; transform: translate(-50%, -50%); }
+#crop-box i::after { content: ""; position: absolute; inset: 6px; background: #fff; border: 2px solid var(--accent); border-radius: 3px; }
+#crop-box i[data-dir*=n] { top: 0; } #crop-box i[data-dir*=s] { top: 100%; }
+#crop-box i[data-dir*=w] { left: 0; } #crop-box i[data-dir*=e] { left: 100%; }
+#crop-box i[data-dir=n], #crop-box i[data-dir=s] { left: 50%; cursor: ns-resize; }
+#crop-box i[data-dir=w], #crop-box i[data-dir=e] { top: 50%; cursor: ew-resize; }
+#crop-box i[data-dir=nw], #crop-box i[data-dir=se] { cursor: nwse-resize; }
+#crop-box i[data-dir=ne], #crop-box i[data-dir=sw] { cursor: nesw-resize; }
+
 #print-title { display: none; }
 
 /* ---------- responsive ---------- */
@@ -325,7 +356,7 @@ th[aria-sort=descending] button.sort::after { content: "↓"; opacity: 1; }
 
 @media print {
   html, body { background: #fff; }
-  .topbar, .sidebar, #savebar, #savedlg, #status, #swap-wrap, .pager, .hint, .vtools, .reshead, #preview-panel, #dropcover, .seg { display: none !important; }
+  .topbar, .sidebar, #savebar, #savedlg, #cropdlg, #status, #swap-wrap, .pager, .hint, .vtools, .reshead, #preview-panel, #dropcover, .seg { display: none !important; }
   .app { display: block; padding: 0; max-width: none; }
   /* a printed page is narrow enough for the phone layout's order, so set it here: title and
      boards (both in the chart panel) first, the bead list after them */

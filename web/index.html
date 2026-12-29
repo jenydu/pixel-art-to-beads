@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="alternate icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=fee6a1a6">
+<link rel="stylesheet" href="style.css?v=ea5ef300">
 </head>
 <body>
 <header class="topbar">
@@ -30,7 +30,14 @@
   <div class="sidebar">
     <!-- image and brand: first on every screen -->
     <section id="source" class="panel">
-      <h2 class="sec" data-i18n="sec_image">Image</h2>
+      <div class="sec-head">
+        <h2 class="sec" data-i18n="sec_image">Image</h2>
+        <button type="button" id="crop-open" class="icon" title="Crop image" aria-label="Crop image"
+                data-i18n-attr="title:crop_title;aria-label:crop_title" hidden>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/></svg>
+        </button>
+      </div>
       <label class="imgpick" id="picker">
         <input type="file" id="file" accept="image/*">
         <img id="thumb" alt="" hidden>
@@ -219,9 +226,32 @@
   </div>
 </dialog>
 
-<script src="i18n.js?v=40998544"></script>
+<dialog id="cropdlg" aria-labelledby="crop-title">
+  <h2 id="crop-title" data-i18n="crop_title">Crop image</h2>
+  <p class="note" data-i18n="crop_hint">Drag the edges or corners to keep only the part you want.</p>
+  <div class="crop-area">
+    <div id="crop-stage">
+      <img id="crop-img" alt="" draggable="false">
+      <div class="crop-clip"><div class="crop-shade"></div></div>
+      <div id="crop-box" tabindex="0" role="group" aria-label="Crop area" data-i18n-attr="aria-label:crop_aria">
+        <i data-dir="n"></i><i data-dir="s"></i><i data-dir="w"></i><i data-dir="e"></i>
+        <i data-dir="nw"></i><i data-dir="ne"></i><i data-dir="sw"></i><i data-dir="se"></i>
+      </div>
+    </div>
+  </div>
+  <div class="row between">
+    <span class="row"><output id="crop-size"></output>
+      <button type="button" id="crop-reset" class="link" data-i18n="crop_reset">Reset to full image</button></span>
+    <span class="row">
+      <button type="button" id="crop-cancel" data-i18n="dlg_cancel">Cancel</button>
+      <button type="button" id="crop-apply" class="primary" data-i18n="crop_apply">Crop</button>
+    </span>
+  </div>
+</dialog>
+
+<script src="i18n.js?v=220c8e21"></script>
 <script src="viewer.js?v=9ed88d4a"></script>
-<script src="app.js?v=bbeeb05b"></script>
+<script src="app.js?v=1b0130ae"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "7de85e9b3dcb4acba542c2c6c7b4bd82"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

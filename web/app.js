@@ -668,9 +668,18 @@ function schedule() {
   timer = setTimeout(refresh, 250);
 }
 
+// A new image from the user. It is kept uncropped, so the crop can be changed or undone.
 async function loadImage(blob, name) {
-  imageBytes = new Uint8Array(await blob.arrayBuffer());
+  if (cropDlg.open) cropDlg.close();
+  sourceBlob = blob;
+  crop = null;
   fileStem = name.replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "-");
+  await setImage(blob, name);
+}
+
+// Start over with this image: the user's file, or the cropped part of it.
+async function setImage(blob, name) {
+  imageBytes = new Uint8Array(await blob.arrayBuffer());
   if (originalUrl) URL.revokeObjectURL(originalUrl);
   originalUrl = URL.createObjectURL(blob);
   showPicked(name);
@@ -694,7 +703,142 @@ function showPicked(name) {
   if (originalUrl) thumb.src = originalUrl;
   $("file-name").textContent = name || t("choose");
   $("file-meta").textContent = name ? t("change_image") : t("drop_hint");
+  $("crop-open").hidden = !originalUrl;
+  $("crop-open").classList.toggle("on", !!crop);
 }
+
+// ---- crop: a box over the uploaded image, in its pixels ----
+
+const cropDlg = $("cropdlg");
+const CROP_MIN = 4;       // smallest side of the box, in image pixels
+let sourceBlob = null;    // the image as uploaded
+let crop = null;          // [left, top, right, bottom] in use, or null = the whole image
+let box = [0, 0, 0, 0];   // the box in the dialog
+let cropW = 0, cropH = 0; // size of the uploaded image
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+function setBox(b) {
+  box = b;
+  const [x0, y0, x1, y1] = b;
+  const s = $("crop-stage").style;
+  s.setProperty("--l", `${(x0 / cropW) * 100}%`);
+  s.setProperty("--t", `${(y0 / cropH) * 100}%`);
+  s.setProperty("--w", `${((x1 - x0) / cropW) * 100}%`);
+  s.setProperty("--h", `${((y1 - y0) / cropH) * 100}%`);
+  $("crop-size").textContent = `${x1 - x0} × ${y1 - y0} px`;
+  $("crop-reset").disabled = x1 - x0 === cropW && y1 - y0 === cropH;
+}
+
+// Box b with the sides named in dir ("n", "se"...) moved by dx, dy; no dir moves all of it.
+function movedBox(b, dir, dx, dy) {
+  let [x0, y0, x1, y1] = b;
+  dx = Math.round(dx);
+  dy = Math.round(dy);
+  if (!dir) {
+    dx = clamp(dx, -x0, cropW - x1);
+    dy = clamp(dy, -y0, cropH - y1);
+    return [x0 + dx, y0 + dy, x1 + dx, y1 + dy];
+  }
+  const minW = Math.min(CROP_MIN, cropW), minH = Math.min(CROP_MIN, cropH);
+  if (dir.includes("w")) x0 = clamp(x0 + dx, 0, x1 - minW);
+  if (dir.includes("e")) x1 = clamp(x1 + dx, x0 + minW, cropW);
+  if (dir.includes("n")) y0 = clamp(y0 + dy, 0, y1 - minH);
+  if (dir.includes("s")) y1 = clamp(y1 + dy, y0 + minH, cropH);
+  return [x0, y0, x1, y1];
+}
+
+// The box between two corners, at least the minimum size and inside the image.
+function boxBetween(ax, ay, bx, by) {
+  const span = (a, b, size) => {
+    const min = Math.min(CROP_MIN, size);
+    const lo = clamp(Math.round(Math.min(a, b)), 0, size - min);
+    return [lo, clamp(Math.round(Math.max(a, b)), lo + min, size)];
+  };
+  const [x0, x1] = span(ax, bx, cropW), [y0, y1] = span(ay, by, cropH);
+  return [x0, y0, x1, y1];
+}
+
+$("crop-open").addEventListener("click", async () => {
+  const blob = sourceBlob;
+  const img = $("crop-img");
+  const url = URL.createObjectURL(blob);
+  try {
+    img.src = url;
+    await img.decode();
+  } catch (err) {
+    if (blob === sourceBlob) setStatus(t("err_process") + err.message, "error");
+    return;
+  } finally {
+    URL.revokeObjectURL(url);   // the decoded image stays
+  }
+  if (blob !== sourceBlob || cropDlg.open) return;
+  cropW = img.naturalWidth;
+  cropH = img.naturalHeight;
+  // as large as fits, so small pixel art is scaled up
+  $("crop-stage").style.aspectRatio = `${cropW} / ${cropH}`;
+  $("crop-stage").style.width = `min(100%, calc((100vh - 16rem) * ${cropW / cropH}))`;
+  setBox(crop ?? [0, 0, cropW, cropH]);
+  cropDlg.showModal();
+  $("crop-box").focus({ preventScroll: true });
+});
+
+// Drag a handle to resize, inside the box to move it, outside to draw a new one.
+$("crop-stage").addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || !e.isPrimary) return;
+  const stage = $("crop-stage");
+  const rect = stage.getBoundingClientRect();
+  const k = cropW / rect.width;   // image pixels per screen pixel
+  const start = box;
+  const dir = e.target.dataset.dir;
+  const draw = !$("crop-box").contains(e.target);
+  const ax = (e.clientX - rect.left) * k, ay = (e.clientY - rect.top) * k;
+  const move = (m) => {
+    if (m.pointerId !== e.pointerId) return;
+    const dx = m.clientX - e.clientX, dy = m.clientY - e.clientY;
+    if (!draw) setBox(movedBox(start, dir, dx * k, dy * k));
+    else if (Math.hypot(dx, dy) > 4) setBox(boxBetween(ax, ay, ax + dx * k, ay + dy * k));
+  };
+  const end = (m) => {
+    if (m.pointerId !== e.pointerId) return;
+    stage.removeEventListener("pointermove", move);
+    stage.removeEventListener("pointerup", end);
+    stage.removeEventListener("pointercancel", end);
+  };
+  stage.setPointerCapture(e.pointerId);
+  stage.addEventListener("pointermove", move);
+  stage.addEventListener("pointerup", end);
+  stage.addEventListener("pointercancel", end);
+});
+$("crop-box").addEventListener("keydown", (e) => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  setBox(movedBox(box, e.shiftKey ? "se" : "", ...step));
+});
+
+$("crop-reset").addEventListener("click", () => setBox([0, 0, cropW, cropH]));
+$("crop-cancel").addEventListener("click", () => cropDlg.close());
+$("crop-apply").addEventListener("click", async () => {
+  const [x0, y0, x1, y1] = box;
+  const whole = x1 - x0 === cropW && y1 - y0 === cropH;
+  const next = whole ? null : box;
+  const source = sourceBlob;
+  if (String(next) === String(crop)) { cropDlg.close(); return; }   // nothing changed
+  let blob = source;
+  if (!whole) {
+    const canvas = document.createElement("canvas");
+    canvas.width = x1 - x0;
+    canvas.height = y1 - y0;
+    canvas.getContext("2d").drawImage($("crop-img"), -x0, -y0);
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  }
+  if (source !== sourceBlob) return;   // another image was dropped or pasted meanwhile
+  cropDlg.close();
+  if (!blob) { setStatus(t("err_file"), "error"); return; }
+  crop = next;
+  await setImage(blob, pickedName);
+});
 
 $("file").addEventListener("change", (e) => {
   const f = e.target.files[0];
