@@ -431,3 +431,19 @@ def test_clear_background_removes_flat_colored_backdrop():
     busy[:, 0] = busy[:, -1] = busy[-1] = [10, 200, 10, 255]
     busy[0, 1::2] = [200, 10, 10, 255]
     assert clear_background(busy)[0, 1, 3] == 255
+
+
+@pytest.mark.parametrize("outside", [[0, 0, 0, 0], [255, 255, 255, 255]])
+def test_clear_background_keeps_an_outline_that_touches_the_border(outside):
+    # a sprite trimmed to its own size: only the corners are background, the rest of the
+    # border is its dark outline
+    a = np.zeros((10, 10, 4), np.uint8)
+    a[...] = [42, 0, 2, 255]
+    a[1:-1, 1:-1] = [174, 99, 25, 255]
+    for y in (0, -1):
+        for x in (0, -1):
+            a[y, x] = outside
+            a[y, 1 if x == 0 else -2] = outside
+    out = clear_background(a)
+    assert (out[..., 3] == 0).sum() == 8           # just the corner cells
+    assert (out[0, 2:-2, 3] == 255).all() and (out[1:-1, 0, 3] == 255).all()

@@ -171,18 +171,22 @@ def _border_color_mask(rgba, lab, tol, min_share):
 
     A flat colored backdrop (light purple, sky blue) is as much a background as white is. Needs
     the one color to fill at least `min_share` of the border, so art that touches the edge in
-    several places (or a photo) is left alone."""
-    solid = rgba[..., 3] >= ALPHA_CUTOFF
-    edge = np.zeros(solid.shape, bool)
+    several places (or a photo) is left alone.
+
+    The margins are already trimmed here, so a sprite's own outline can be most of what touches
+    the border. It is not a backdrop: a border with transparent cells has had its background
+    removed already, and a real backdrop also fills the corners (at least 3 of the 4)."""
+    none = np.zeros(rgba.shape[:2], bool)
+    edge = none.copy()
     edge[0], edge[-1], edge[:, 0], edge[:, -1] = True, True, True, True
-    edge &= solid
-    if not edge.any():
-        return np.zeros(solid.shape, bool)
+    if (rgba[edge][:, 3] < ALPHA_CUTOFF).any():
+        return none
     colors, counts = np.unique(rgba[edge][:, :3], axis=0, return_counts=True)
     if counts.max() < min_share * edge.sum():
-        return np.zeros(solid.shape, bool)
+        return none
     seed = rgb_to_lab(colors[counts.argmax()][None, None, :])[0, 0]
-    return np.sqrt(((lab - seed) ** 2).sum(axis=-1)) <= tol
+    near = np.sqrt(((lab - seed) ** 2).sum(axis=-1)) <= tol
+    return near if near[[0, 0, -1, -1], [0, -1, 0, -1]].sum() >= 3 else none
 
 
 def clear_background(rgba, min_lightness=92.0, max_chroma=8.0, backdrop_tol=8.0,
